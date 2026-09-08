@@ -10,7 +10,8 @@ analyzeButton.addEventListener("click", async () => {
     const language = languageSelect.value;
 
 
-    // CHECK IF CODE IS EMPTY
+    // CHECK EMPTY CODE
+
     if (!code.trim()) {
 
         results.innerHTML = `
@@ -23,17 +24,23 @@ analyzeButton.addEventListener("click", async () => {
     }
 
 
-    // LOADING MESSAGE
+    // LOADING STATE
+
+    analyzeButton.disabled = true;
+
+    analyzeButton.innerHTML = "🔄 Analyzing...";
+
     results.innerHTML = `
-        <p>🔄 Analyzing your code...</p>
+        <p>
+            🔍 CodeGuardian is analyzing your code...
+        </p>
     `;
 
 
     try {
 
-        // CONNECT TO DEPLOYED BACKEND
         const response = await fetch(
-            "https://codeguardian-ai-backend-c1nz.onrender.com/analyze",
+            "https://codeguardian-ai-7r1b.onrender.com/analyze",
             {
                 method: "POST",
 
@@ -49,25 +56,35 @@ analyzeButton.addEventListener("click", async () => {
         );
 
 
-        // CHECK SERVER RESPONSE
         if (!response.ok) {
-            throw new Error(`Server error: ${response.status}`);
+
+            throw new Error(
+                `Server error: ${response.status}`
+            );
+
         }
 
 
-        // GET DATA FROM BACKEND
         const data = await response.json();
 
 
         let output = `
 
             <div class="score">
+
                 ${data.code_quality_score}/100
+
             </div>
 
+
             <p>
-                <strong>Issues Found: ${data.issues_found}</strong>
+
+                <strong>
+                    Issues Found: ${data.issues_found}
+                </strong>
+
             </p>
+
 
             <h3>Detected Issues</h3>
 
@@ -75,12 +92,19 @@ analyzeButton.addEventListener("click", async () => {
 
 
         // NO ISSUES
+
         if (data.issues_found === 0) {
 
             output += `
 
                 <div class="no-issues">
-                    🎉 No issues found! Your code looks good.
+
+                    🎉 No issues found!
+
+                    <br>
+
+                    Your code looks good.
+
                 </div>
 
             `;
@@ -88,7 +112,8 @@ analyzeButton.addEventListener("click", async () => {
         }
 
 
-        // SHOW ISSUES
+        // DISPLAY ISSUES
+
         else {
 
             data.issues.forEach((issue) => {
@@ -98,22 +123,36 @@ analyzeButton.addEventListener("click", async () => {
                     <div class="issue ${issue.severity.toLowerCase()}">
 
                         <p>
-                            ⚠️ <strong>${issue.message}</strong>
+
+                            ⚠️
+
+                            <strong>
+                                ${issue.message}
+                            </strong>
+
                         </p>
 
+
                         <p>
+
                             Severity:
-                            <strong>${issue.severity}</strong>
+
+                            <strong>
+                                ${issue.severity}
+                            </strong>
+
                         </p>
+
 
                         <p class="suggestion">
 
-                            💡 <strong>Suggestion:</strong>
+                            💡
 
-                            ${
-                                issue.suggestion ||
-                                "No suggestion available."
-                            }
+                            <strong>
+                                Suggestion:
+                            </strong>
+
+                            ${issue.suggestion}
 
                         </p>
 
@@ -126,23 +165,40 @@ analyzeButton.addEventListener("click", async () => {
         }
 
 
-        // DISPLAY RESULTS
         results.innerHTML = output;
 
 
     } catch (error) {
 
-        console.error("Backend connection error:", error);
+        console.error(error);
+
 
         results.innerHTML = `
 
             <p style="color: #ff6b6b;">
 
-                ❌ Could not connect to CodeGuardian backend.
+                ❌ Backend connection failed.
+
+            </p>
+
+            <p>
+
+                ${error.message}
 
             </p>
 
         `;
+
+    }
+
+
+    // RESTORE BUTTON
+
+    finally {
+
+        analyzeButton.disabled = false;
+
+        analyzeButton.innerHTML = "🤖 Analyze Code";
 
     }
 

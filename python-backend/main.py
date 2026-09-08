@@ -3,31 +3,24 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 
-# Create FastAPI app
-app = FastAPI(
-    title="CodeGuardian AI API",
-    description="AI-powered code review and security analysis API",
-    version="1.0.0"
-)
+app = FastAPI()
 
 
 # Allow frontend to communicate with backend
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=False,
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
-# Request model
 class CodeRequest(BaseModel):
     code: str
     language: str
 
 
-# Test route
 @app.get("/")
 def home():
     return {
@@ -35,16 +28,6 @@ def home():
     }
 
 
-# Health check
-@app.get("/health")
-def health():
-    return {
-        "status": "healthy",
-        "message": "CodeGuardian backend is running"
-    }
-
-
-# Analyze code
 @app.post("/analyze")
 def analyze_code(request: CodeRequest):
 
@@ -53,9 +36,10 @@ def analyze_code(request: CodeRequest):
     code = request.code
     language = request.language.lower()
 
-    # -------------------------
+
+    # ==========================================
     # PYTHON ANALYSIS
-    # -------------------------
+    # ==========================================
 
     if language == "python":
 
@@ -63,33 +47,41 @@ def analyze_code(request: CodeRequest):
             issues.append({
                 "message": "Debug print statement found.",
                 "severity": "Low",
-                "suggestion": "Remove the print statement or replace it with proper logging."
+                "suggestion": "Remove the print statement or use proper logging."
             })
 
         if "password" in code.lower():
             issues.append({
                 "message": "Possible hardcoded password or sensitive information.",
                 "severity": "High",
-                "suggestion": "Store passwords and sensitive values in environment variables instead of hardcoding them."
+                "suggestion": "Store sensitive values in environment variables."
             })
 
         if "eval(" in code:
             issues.append({
                 "message": "eval() can execute dangerous code.",
                 "severity": "High",
-                "suggestion": "Avoid eval(). Use safer alternatives such as parsing or validation."
+                "suggestion": "Avoid eval() and use safer alternatives."
+            })
+
+        if "exec(" in code:
+            issues.append({
+                "message": "exec() can execute arbitrary code.",
+                "severity": "High",
+                "suggestion": "Avoid exec() unless absolutely necessary."
             })
 
         if "except:" in code:
             issues.append({
-                "message": "Bare except block found. Specify the exception type.",
+                "message": "Bare except block found.",
                 "severity": "Medium",
-                "suggestion": "Catch specific exceptions, for example: except ValueError:"
+                "suggestion": "Catch specific exceptions such as ValueError."
             })
 
-    # -------------------------
+
+    # ==========================================
     # JAVA ANALYSIS
-    # -------------------------
+    # ==========================================
 
     elif language == "java":
 
@@ -97,61 +89,90 @@ def analyze_code(request: CodeRequest):
             issues.append({
                 "message": "Debug System.out.println statement found.",
                 "severity": "Low",
-                "suggestion": "Remove debug output or use a proper logging framework."
+                "suggestion": "Remove debug output or use a logging framework."
             })
 
         if "password" in code.lower():
             issues.append({
-                "message": "Possible hardcoded password or sensitive information.",
+                "message": "Possible hardcoded password detected.",
                 "severity": "High",
-                "suggestion": "Store passwords and sensitive values in environment variables instead of hardcoding them."
+                "suggestion": "Use environment variables or secure secret storage."
             })
 
         if "Runtime.getRuntime().exec" in code:
             issues.append({
-                "message": "Runtime command execution can create security risks.",
+                "message": "System command execution detected.",
                 "severity": "High",
-                "suggestion": "Avoid executing system commands directly. Validate input and use safer APIs."
+                "suggestion": "Avoid executing system commands directly."
             })
 
         if "catch (Exception" in code:
             issues.append({
                 "message": "Overly broad Exception catch block found.",
                 "severity": "Medium",
-                "suggestion": "Catch specific exception types instead of Exception."
-            })
-
-        if "Thread.sleep(" in code:
-            issues.append({
-                "message": "Thread.sleep() found. Avoid blocking threads unnecessarily.",
-                "severity": "Low",
-                "suggestion": "Avoid unnecessary Thread.sleep() calls or use asynchronous scheduling."
+                "suggestion": "Catch specific exception types."
             })
 
         if "e.printStackTrace()" in code:
             issues.append({
-                "message": "printStackTrace() found. Use proper logging instead.",
+                "message": "printStackTrace() found.",
                 "severity": "Medium",
-                "suggestion": "Use a proper logging framework instead of printStackTrace()."
+                "suggestion": "Use a proper logging framework."
             })
 
-        if '== "' in code or '=="' in code:
+
+    # ==========================================
+    # JAVASCRIPT ANALYSIS
+    # ==========================================
+
+    elif language == "javascript":
+
+        if "console.log(" in code:
             issues.append({
-                "message": "String comparison using == found. Use .equals() instead.",
-                "severity": "Medium",
-                "suggestion": "Use .equals() to compare String values in Java."
+                "message": "Debug console.log statement found.",
+                "severity": "Low",
+                "suggestion": "Remove console.log statements before production."
             })
 
-        if "public static" in code and "password" in code.lower():
+        if "eval(" in code:
             issues.append({
-                "message": "Possible sensitive data stored in a static variable.",
+                "message": "eval() can execute dangerous code.",
                 "severity": "High",
-                "suggestion": "Do not store passwords in static variables. Use environment variables or secure secret management."
+                "suggestion": "Avoid eval() and use safer alternatives."
             })
 
-    # -------------------------
+        if "innerHTML" in code:
+            issues.append({
+                "message": "innerHTML usage detected.",
+                "severity": "Medium",
+                "suggestion": "Validate user input to prevent XSS attacks."
+            })
+
+        if "password" in code.lower():
+            issues.append({
+                "message": "Possible hardcoded password or sensitive information.",
+                "severity": "High",
+                "suggestion": "Store secrets in environment variables."
+            })
+
+        if "document.write" in code:
+            issues.append({
+                "message": "document.write() detected.",
+                "severity": "Medium",
+                "suggestion": "Use modern DOM manipulation methods instead."
+            })
+
+        if "==" in code and "===" not in code:
+            issues.append({
+                "message": "Loose equality operator detected.",
+                "severity": "Low",
+                "suggestion": "Prefer === instead of == for safer comparisons."
+            })
+
+
+    # ==========================================
     # SCORE CALCULATION
-    # -------------------------
+    # ==========================================
 
     score = 100
 
@@ -166,7 +187,13 @@ def analyze_code(request: CodeRequest):
         elif issue["severity"] == "Low":
             score -= 5
 
+
     score = max(0, score)
+
+
+    # ==========================================
+    # RETURN RESULT
+    # ==========================================
 
     return {
         "language": language,
