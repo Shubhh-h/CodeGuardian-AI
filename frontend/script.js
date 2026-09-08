@@ -2,269 +2,517 @@ const analyzeButton = document.getElementById("analyzeButton");
 const codeInput = document.getElementById("codeInput");
 const languageSelect = document.getElementById("language");
 const results = document.getElementById("results");
+const languageLabel = document.getElementById("languageLabel");
+const statusBadge = document.getElementById("statusBadge");
 
 const API_URL = "https://codeguardian-ai-backend-c1nz.onrender.com";
+
+
+// ==========================================
+// UPDATE LANGUAGE LABEL
+// ==========================================
+
+function updateLanguageLabel() {
+
+    const language = languageSelect.value;
+
+    if (language === "python") {
+        languageLabel.textContent = "Python";
+    }
+
+    else if (language === "java") {
+        languageLabel.textContent = "Java";
+    }
+
+    else if (language === "javascript") {
+        languageLabel.textContent = "JavaScript";
+    }
+
+}
+
+
+languageSelect.addEventListener(
+    "change",
+    updateLanguageLabel
+);
 
 
 // ==========================================
 // ANALYZE CODE
 // ==========================================
 
-analyzeButton.addEventListener("click", async () => {
+analyzeButton.addEventListener(
+    "click",
+    async () => {
 
-    const code = codeInput.value;
-    const language = languageSelect.value;
-
-    if (!code.trim()) {
-        results.innerHTML = `
-            <p style="color: #ff6b6b;">
-                ⚠️ Please enter some code first.
-            </p>
-        `;
-        return;
-    }
-
-    analyzeButton.disabled = true;
-    analyzeButton.innerHTML = "🔄 Analyzing...";
-
-    results.innerHTML = `
-        <p>🔍 CodeGuardian is analyzing your code...</p>
-    `;
-
-    try {
-
-        const response = await fetch(`${API_URL}/analyze`, {
-            method: "POST",
-
-            headers: {
-                "Content-Type": "application/json"
-            },
-
-            body: JSON.stringify({
-                code: code,
-                language: language
-            })
-        });
-
-        if (!response.ok) {
-            throw new Error(`Server error: ${response.status}`);
-        }
-
-        const data = await response.json();
-
-        let output = `
-            <div class="score">
-                ${data.code_quality_score}/100
-            </div>
-
-            <p>
-                <strong>Issues Found: ${data.issues_found}</strong>
-            </p>
-
-            <h3>Detected Issues</h3>
-        `;
+        const code = codeInput.value;
+        const language = languageSelect.value;
 
 
-        if (data.issues_found === 0) {
+        // EMPTY CODE CHECK
 
-            output += `
-                <div class="no-issues">
-                    🎉 No issues found! Your code looks good.
+        if (!code.trim()) {
+
+            results.innerHTML = `
+                <div class="empty-state">
+
+                    <div class="empty-icon">
+                        ⚠️
+                    </div>
+
+                    <h3>No code found</h3>
+
+                    <p>
+                        Please paste some code before running the analysis.
+                    </p>
+
                 </div>
             `;
 
-        } else {
-
-            data.issues.forEach((issue) => {
-
-    output += `
-        <div class="issue ${issue.severity.toLowerCase()}">
-
-            <p>
-                ⚠️ <strong>${issue.message}</strong>
-            </p>
-
-            <p>
-                Severity:
-                <strong>${issue.severity}</strong>
-            </p>
-
-            <p class="suggestion">
-                💡 <strong>Suggestion:</strong>
-                ${issue.suggestion || "No suggestion available."}
-            </p>
-
-            <button
-                class="fix-button"
-                data-issue-id="${issue.id}"
-            >
-                ✨ Fix with AI
-            </button>
-
-        </div>
-    `;
-});
+            return;
         }
 
-        results.innerHTML = output;
 
-    } catch (error) {
+        // LOADING STATE
 
-        console.error(error);
+        analyzeButton.disabled = true;
 
-        results.innerHTML = `
-            <p style="color: #ff6b6b;">
-                ❌ Backend connection failed.
-            </p>
-
-            <p>${error.message}</p>
+        analyzeButton.innerHTML = `
+            <span class="button-icon">🔄</span>
+            Analyzing...
         `;
 
-    } finally {
 
-        analyzeButton.disabled = false;
-        analyzeButton.innerHTML = "🤖 Analyze Code";
+        statusBadge.textContent = "● Scanning";
+        statusBadge.className = "status-badge scanning";
+
+
+        results.innerHTML = `
+
+            <div class="empty-state">
+
+                <div class="empty-icon">
+                    🔍
+                </div>
+
+                <h3>Scanning your code...</h3>
+
+                <p>
+                    CodeGuardian AI is checking for security issues
+                    and risky code patterns.
+                </p>
+
+            </div>
+
+        `;
+
+
+        try {
+
+            const response = await fetch(
+                `${API_URL}/analyze`,
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        code: code,
+                        language: language
+                    })
+                }
+            );
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    `Server error: ${response.status}`
+                );
+
+            }
+
+
+            const data = await response.json();
+
+
+            // SCORE COLOR
+
+            let scoreClass = "good-score";
+
+            if (data.code_quality_score < 50) {
+
+                scoreClass = "bad-score";
+
+            }
+
+            else if (data.code_quality_score < 75) {
+
+                scoreClass = "medium-score";
+
+            }
+
+
+            // RESULTS HEADER
+
+            let output = `
+
+                <div class="score ${scoreClass}">
+
+                    ${data.code_quality_score}
+
+                    <span>/100</span>
+
+                </div>
+
+
+                <div class="score-label">
+
+                    Code Quality Score
+
+                </div>
+
+
+                <div class="issues-summary">
+
+                    <strong>
+                        ${data.issues_found}
+                    </strong>
+
+                    issue${data.issues_found === 1 ? "" : "s"}
+                    detected
+
+                </div>
+
+            `;
+
+
+            // NO ISSUES
+
+            if (data.issues_found === 0) {
+
+                output += `
+
+                    <div class="no-issues">
+
+                        <div class="success-icon">
+                            🎉
+                        </div>
+
+                        <h3>
+                            Your code looks good!
+                        </h3>
+
+                        <p>
+                            No risky patterns were detected.
+                        </p>
+
+                    </div>
+
+                `;
+
+            }
+
+
+            // SHOW ISSUES
+
+            else {
+
+                output += `
+                    <div class="issues-list">
+                `;
+
+
+                data.issues.forEach(
+                    (issue) => {
+
+                        output += `
+
+                            <div class="issue ${issue.severity.toLowerCase()}">
+
+                                <div class="issue-header">
+
+                                    <span class="issue-icon">
+                                        ⚠️
+                                    </span>
+
+                                    <strong>
+                                        ${issue.message}
+                                    </strong>
+
+                                </div>
+
+
+                                <div class="severity-row">
+
+                                    <span>
+                                        Severity
+                                    </span>
+
+                                    <strong>
+                                        ${issue.severity}
+                                    </strong>
+
+                                </div>
+
+
+                                <p class="suggestion">
+
+                                    💡
+
+                                    <strong>
+                                        Suggestion:
+                                    </strong>
+
+                                    ${
+                                        issue.suggestion ||
+                                        "No suggestion available."
+                                    }
+
+                                </p>
+
+
+                                <button
+                                    class="fix-button"
+                                    data-issue-id="${issue.id}"
+                                >
+
+                                    ✨ Fix with AI
+
+                                </button>
+
+                            </div>
+
+                        `;
+
+                    }
+                );
+
+
+                output += `
+                    </div>
+                `;
+
+            }
+
+
+            results.innerHTML = output;
+
+
+            // UPDATE STATUS
+
+            if (data.issues_found === 0) {
+
+                statusBadge.textContent = "● Secure";
+                statusBadge.className =
+                    "status-badge secure";
+
+            }
+
+            else {
+
+                statusBadge.textContent =
+                    `● ${data.issues_found} Issue${data.issues_found === 1 ? "" : "s"}`;
+
+                statusBadge.className =
+                    "status-badge warning";
+
+            }
+
+
+        }
+
+
+        catch (error) {
+
+            console.error(
+                "Analysis error:",
+                error
+            );
+
+
+            statusBadge.textContent =
+                "● Error";
+
+            statusBadge.className =
+                "status-badge error";
+
+
+            results.innerHTML = `
+
+                <div class="empty-state">
+
+                    <div class="empty-icon">
+                        ❌
+                    </div>
+
+                    <h3>
+                        Backend connection failed
+                    </h3>
+
+                    <p>
+                        ${error.message}
+                    </p>
+
+                </div>
+
+            `;
+
+        }
+
+
+        finally {
+
+            analyzeButton.disabled = false;
+
+            analyzeButton.innerHTML = `
+
+                <span class="button-icon">
+                    🤖
+                </span>
+
+                Analyze Code
+
+            `;
+
+        }
+
     }
-});
+);
 
 
 // ==========================================
 // FIX CODE
 // ==========================================
 
-results.addEventListener("click", async (event) => {
+results.addEventListener(
+    "click",
+    async (event) => {
 
-    if (!event.target.classList.contains("fix-button")) {
-        return;
-    }
-
-    const fixButton = event.target;
-    const issueId = fixButton.dataset.issueId;
-    const code = codeInput.value;
-    const language = languageSelect.value;
-
-    fixButton.disabled = true;
-    fixButton.innerHTML = "🔄 Fixing...";
-
-    try {
-
-        const response = await fetch(`${API_URL}/fix`, {
-            method: "POST",
-
-            headers: {
-                "Content-Type": "application/json"
-            },
-
-            body: JSON.stringify({
-                code: code,
-                language: language,
-                issue_id: issueId
-            })
-        });
-
-        if (!response.ok) {
-            throw new Error(`Fix failed: ${response.status}`);
+        if (
+            !event.target.classList.contains(
+                "fix-button"
+            )
+        ) {
+            return;
         }
 
-        const data = await response.json();
 
-        codeInput.value = data.fixed_code;
+        const fixButton = event.target;
 
-        fixButton.innerHTML = "✅ Fixed!";
+        const issueId =
+            fixButton.dataset.issueId;
 
-        setTimeout(() => {
-            analyzeButton.click();
-        }, 700);
+        const code =
+            codeInput.value;
 
-    } catch (error) {
-
-        console.error(error);
-
-        fixButton.disabled = false;
-        fixButton.innerHTML = "❌ Fix Failed";
-
-        alert("Could not fix the issue: " + error.message);
-    }
-});
-// ==========================================
-// FIX CODE BUTTON
-// ==========================================
-
-results.addEventListener("click", async (event) => {
-
-    if (!event.target.classList.contains("fix-button")) {
-        return;
-    }
-
-    const fixButton = event.target;
-
-    const issueId = fixButton.dataset.issueId;
-
-    const code = codeInput.value;
-    const language = languageSelect.value;
+        const language =
+            languageSelect.value;
 
 
-    fixButton.disabled = true;
-    fixButton.innerHTML = "🔄 Fixing...";
+        // FIXING STATE
+
+        fixButton.disabled = true;
+
+        fixButton.innerHTML =
+            "🔄 Fixing...";
 
 
-    try {
+        try {
 
-        const response = await fetch(
-            "https://codeguardian-ai-backend-c1nz.onrender.com/fix",
-            {
-                method: "POST",
+            const response = await fetch(
+                `${API_URL}/fix`,
+                {
+                    method: "POST",
 
-                headers: {
-                    "Content-Type": "application/json"
-                },
+                    headers: {
+                        "Content-Type":
+                            "application/json"
+                    },
 
-                body: JSON.stringify({
-                    code: code,
-                    language: language,
-                    issue_id: issueId
-                })
-            }
-        );
+                    body: JSON.stringify({
 
+                        code: code,
 
-        if (!response.ok) {
-            throw new Error(
-                `Fix failed: ${response.status}`
+                        language: language,
+
+                        issue_id: issueId
+
+                    })
+
+                }
             );
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    `Fix failed: ${response.status}`
+                );
+
+            }
+
+
+            const data =
+                await response.json();
+
+
+            // PUT FIXED CODE BACK
+
+            codeInput.value =
+                data.fixed_code;
+
+
+            // SUCCESS
+
+            fixButton.innerHTML =
+                "✅ Fixed!";
+
+
+            // ANALYZE AGAIN
+
+            setTimeout(
+                () => {
+
+                    analyzeButton.click();
+
+                },
+                700
+            );
+
+
         }
 
 
-        const data = await response.json();
+        catch (error) {
+
+            console.error(
+                "Fix error:",
+                error
+            );
 
 
-        // PUT FIXED CODE BACK INTO EDITOR
-        codeInput.value = data.fixed_code;
+            fixButton.disabled = false;
+
+            fixButton.innerHTML =
+                "❌ Fix Failed";
 
 
-        // SHOW SUCCESS
-        fixButton.innerHTML = "✅ Fixed!";
+            alert(
+                "Could not fix the code: " +
+                error.message
+            );
 
-
-        // AUTOMATICALLY ANALYZE AGAIN
-        setTimeout(() => {
-
-            analyzeButton.click();
-
-        }, 500);
-
-
-    } catch (error) {
-
-        console.error("Fix error:", error);
-
-        fixButton.innerHTML = "❌ Fix Failed";
-
-        alert(
-            "Could not fix the code: " +
-            error.message
-        );
+        }
 
     }
+);
 
-});
+
+// ==========================================
+// INITIAL SETUP
+// ==========================================
+
+updateLanguageLabel();

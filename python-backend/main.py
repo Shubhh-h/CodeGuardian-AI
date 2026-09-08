@@ -5,6 +5,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 
+# ==========================================
+# APP SETUP
+# ==========================================
+
 app = FastAPI()
 
 
@@ -17,6 +21,10 @@ app.add_middleware(
 )
 
 
+# ==========================================
+# REQUEST MODELS
+# ==========================================
+
 class CodeRequest(BaseModel):
     code: str
     language: str
@@ -28,11 +36,47 @@ class FixRequest(BaseModel):
     issue_id: str
 
 
+# ==========================================
+# HOME ROUTE
+# ==========================================
+
 @app.get("/")
 def home():
     return {
         "message": "CodeGuardian AI backend is running!"
     }
+
+
+# ==========================================
+# HELPER FUNCTIONS
+# ==========================================
+
+def calculate_score(issues):
+
+    score = 100
+
+    for issue in issues:
+
+        if issue["severity"] == "High":
+            score -= 30
+
+        elif issue["severity"] == "Medium":
+            score -= 15
+
+        elif issue["severity"] == "Low":
+            score -= 5
+
+    return max(0, score)
+
+
+def add_issue(issues, issue_id, message, severity, suggestion):
+
+    issues.append({
+        "id": issue_id,
+        "message": message,
+        "severity": severity,
+        "suggestion": suggestion
+    })
 
 
 # ==========================================
@@ -54,63 +98,196 @@ def analyze_code(request: CodeRequest):
 
     if language == "python":
 
-        # Debug print
+        # ------------------------------------------
+        # DEBUG PRINT
+        # ------------------------------------------
+
         if "print(" in code:
-            issues.append({
-                "id": "debug_print",
-                "message": "Debug print statement found.",
-                "severity": "Low",
-                "suggestion": "Remove the print statement or use proper logging."
-            })
+
+            add_issue(
+                issues,
+                "debug_print",
+                "Debug print statement found.",
+                "Low",
+                "Remove the print statement or use proper logging."
+            )
 
 
-        # Detect only a password assigned directly to a string literal.
-        # This will NOT flag: password = os.getenv("PASSWORD")
-        hardcoded_password_pattern = (
-            r"^\s*(?:password|passwd|pwd)\s*=\s*['\"][^'\"]+['\"]\s*$"
+        # ------------------------------------------
+        # HARDCODED SECRETS
+        # Detect:
+        # password = "123"
+        # api_key = "abc"
+        # token = "xyz"
+        #
+        # Does NOT detect:
+        # password = os.getenv("PASSWORD")
+        # ------------------------------------------
+
+        hardcoded_secret_pattern = (
+            r'^\s*'
+            r'(?:password|passwd|pwd|secret|api_key|apikey|token)'
+            r'\s*=\s*'
+            r'["\'][^"\']+["\']'
+            r'\s*$'
         )
 
+
         if re.search(
-            hardcoded_password_pattern,
+            hardcoded_secret_pattern,
             code,
             re.IGNORECASE | re.MULTILINE
         ):
-            issues.append({
-                "id": "hardcoded_password",
-                "message": "Possible hardcoded password or sensitive information.",
-                "severity": "High",
-                "suggestion": "Store sensitive values in environment variables."
-            })
+
+            add_issue(
+                issues,
+                "hardcoded_password",
+                "Possible hardcoded password or sensitive information.",
+                "High",
+                "Store sensitive values in environment variables."
+            )
 
 
-        # Dangerous eval
+        # ------------------------------------------
+        # DANGEROUS EVAL
+        # ------------------------------------------
+
         if "eval(" in code:
-            issues.append({
-                "id": "dangerous_eval",
-                "message": "eval() can execute dangerous code.",
-                "severity": "High",
-                "suggestion": "Avoid eval() and use safer alternatives."
-            })
+
+            add_issue(
+                issues,
+                "dangerous_eval",
+                "eval() can execute dangerous code.",
+                "High",
+                "Avoid eval() and use safer alternatives."
+            )
 
 
-        # Dangerous exec
+        # ------------------------------------------
+        # DANGEROUS EXEC
+        # ------------------------------------------
+
         if "exec(" in code:
-            issues.append({
-                "id": "dangerous_exec",
-                "message": "exec() can execute arbitrary code.",
-                "severity": "High",
-                "suggestion": "Avoid exec() unless absolutely necessary."
-            })
+
+            add_issue(
+                issues,
+                "dangerous_exec",
+                "exec() can execute arbitrary code.",
+                "High",
+                "Avoid exec() unless absolutely necessary."
+            )
 
 
-        # Bare except
-        if "except:" in code:
-            issues.append({
-                "id": "bare_except",
-                "message": "Bare except block found.",
-                "severity": "Medium",
-                "suggestion": "Catch specific exceptions such as ValueError."
-            })
+        # ------------------------------------------
+        # BARE EXCEPT
+        # ------------------------------------------
+
+        if re.search(
+            r'^\s*except\s*:',
+            code,
+            re.MULTILINE
+        ):
+
+            add_issue(
+                issues,
+                "bare_except",
+                "Bare except block found.",
+                "Medium",
+                "Catch specific exceptions instead of using a bare except."
+            )
+
+
+        # ------------------------------------------
+        # DANGEROUS SUBPROCESS
+        # ------------------------------------------
+
+        if (
+            "subprocess" in code
+            and re.search(
+                r'shell\s*=\s*True',
+                code
+            )
+        ):
+
+            add_issue(
+                issues,
+                "dangerous_subprocess",
+                "subprocess with shell=True can allow command injection.",
+                "High",
+                "Avoid shell=True and pass commands as a list."
+            )
+
+
+        # ------------------------------------------
+        # DANGEROUS PICKLE
+        # ------------------------------------------
+
+        if re.search(
+            r'pickle\.loads\s*\(',
+            code
+        ):
+
+            add_issue(
+                issues,
+                "dangerous_pickle",
+                "pickle.loads() can execute malicious code from untrusted data.",
+                "High",
+                "Avoid pickle for untrusted data. Use safer formats such as JSON."
+            )
+
+
+        # ------------------------------------------
+        # POSSIBLE SQL INJECTION
+        # ------------------------------------------
+
+        sql_pattern = (
+            r'(SELECT|INSERT|UPDATE|DELETE)'
+        )
+
+
+        sql_found = re.search(
+            sql_pattern,
+            code,
+            re.IGNORECASE
+        )
+
+
+        dangerous_sql_construction = (
+            "+" in code
+            or ".format(" in code
+            or 'f"' in code
+            or "f'" in code
+        )
+
+
+        if sql_found and dangerous_sql_construction:
+
+            add_issue(
+                issues,
+                "possible_sql_injection",
+                "Possible SQL query constructed using string interpolation.",
+                "High",
+                "Use parameterized queries instead of string concatenation."
+            )
+
+
+        # ------------------------------------------
+        # ASSERT USED
+        # ------------------------------------------
+
+        if re.search(
+            r'^\s*assert\s+',
+            code,
+            re.MULTILINE
+        ):
+
+            add_issue(
+                issues,
+                "assert_in_production",
+                "assert statement found.",
+                "Low",
+                "Do not rely on assert statements for important security checks."
+            )
 
 
     # ==========================================
@@ -119,58 +296,83 @@ def analyze_code(request: CodeRequest):
 
     elif language == "java":
 
+        # DEBUG PRINT
+
         if "System.out.println" in code:
-            issues.append({
-                "id": "java_debug_print",
-                "message": "Debug System.out.println statement found.",
-                "severity": "Low",
-                "suggestion": "Remove debug output or use a logging framework."
-            })
+
+            add_issue(
+                issues,
+                "java_debug_print",
+                "Debug System.out.println statement found.",
+                "Low",
+                "Remove debug output or use a logging framework."
+            )
 
 
-        # Detect only a password assigned directly to a string literal.
-        java_password_pattern = (
-            r"^\s*(?:String\s+)?(?:password|passwd|pwd)\s*=\s*\"[^\"]+\"\s*;?\s*$"
+        # HARDCODED PASSWORD / SECRET
+
+        java_secret_pattern = (
+            r'^\s*'
+            r'(?:String\s+)?'
+            r'(?:password|passwd|pwd|secret|api_key|apikey|token)'
+            r'\s*=\s*'
+            r'"[^"]+"'
+            r'\s*;?\s*$'
         )
 
+
         if re.search(
-            java_password_pattern,
+            java_secret_pattern,
             code,
             re.IGNORECASE | re.MULTILINE
         ):
-            issues.append({
-                "id": "hardcoded_password",
-                "message": "Possible hardcoded password detected.",
-                "severity": "High",
-                "suggestion": "Use environment variables or secure secret storage."
-            })
 
+            add_issue(
+                issues,
+                "hardcoded_password",
+                "Possible hardcoded password or sensitive information.",
+                "High",
+                "Use environment variables or secure secret storage."
+            )
+
+
+        # SYSTEM COMMAND EXECUTION
 
         if "Runtime.getRuntime().exec" in code:
-            issues.append({
-                "id": "runtime_exec",
-                "message": "System command execution detected.",
-                "severity": "High",
-                "suggestion": "Avoid executing system commands directly."
-            })
 
+            add_issue(
+                issues,
+                "runtime_exec",
+                "System command execution detected.",
+                "High",
+                "Avoid executing system commands directly."
+            )
+
+
+        # BROAD EXCEPTION
 
         if "catch (Exception" in code:
-            issues.append({
-                "id": "broad_exception",
-                "message": "Overly broad Exception catch block found.",
-                "severity": "Medium",
-                "suggestion": "Catch specific exception types."
-            })
+
+            add_issue(
+                issues,
+                "broad_exception",
+                "Overly broad Exception catch block found.",
+                "Medium",
+                "Catch specific exception types."
+            )
 
 
-        if "e.printStackTrace()" in code:
-            issues.append({
-                "id": "print_stack_trace",
-                "message": "printStackTrace() found.",
-                "severity": "Medium",
-                "suggestion": "Use a proper logging framework."
-            })
+        # PRINT STACK TRACE
+
+        if "printStackTrace()" in code:
+
+            add_issue(
+                issues,
+                "print_stack_trace",
+                "printStackTrace() found.",
+                "Medium",
+                "Use a proper logging framework."
+            )
 
 
     # ==========================================
@@ -179,81 +381,95 @@ def analyze_code(request: CodeRequest):
 
     elif language == "javascript":
 
-        if "console.log(" in code:
-            issues.append({
-                "id": "console_log",
-                "message": "Debug console.log statement found.",
-                "severity": "Low",
-                "suggestion": "Remove console.log statements before production."
-            })
+        # CONSOLE LOG
 
+        if "console.log(" in code:
+
+            add_issue(
+                issues,
+                "console_log",
+                "Debug console.log statement found.",
+                "Low",
+                "Remove console.log statements before production."
+            )
+
+
+        # DANGEROUS EVAL
 
         if "eval(" in code:
-            issues.append({
-                "id": "dangerous_eval",
-                "message": "eval() can execute dangerous code.",
-                "severity": "High",
-                "suggestion": "Avoid eval() and use safer alternatives."
-            })
 
+            add_issue(
+                issues,
+                "dangerous_eval",
+                "eval() can execute dangerous code.",
+                "High",
+                "Avoid eval() and use safer alternatives."
+            )
+
+
+        # INNER HTML
 
         if "innerHTML" in code:
-            issues.append({
-                "id": "inner_html",
-                "message": "innerHTML usage detected.",
-                "severity": "Medium",
-                "suggestion": "Validate user input to prevent XSS attacks."
-            })
+
+            add_issue(
+                issues,
+                "inner_html",
+                "innerHTML usage detected.",
+                "Medium",
+                "Validate and sanitize user input to prevent XSS attacks."
+            )
 
 
-        # Detect only a password assigned directly to a string literal.
-        # This will NOT flag: const password = process.env.PASSWORD;
-        javascript_password_pattern = (
-            r"^\s*(?:const|let|var)?\s*(?:password|passwd|pwd)\s*=\s*['\"][^'\"]+['\"]\s*;?\s*$"
+        # HARDCODED SECRET
+
+        javascript_secret_pattern = (
+            r'^\s*'
+            r'(?:const|let|var)?\s*'
+            r'(?:password|passwd|pwd|secret|api_key|apikey|token)'
+            r'\s*=\s*'
+            r'["\'][^"\']+["\']'
+            r'\s*;?\s*$'
         )
 
+
         if re.search(
-            javascript_password_pattern,
+            javascript_secret_pattern,
             code,
             re.IGNORECASE | re.MULTILINE
         ):
-            issues.append({
-                "id": "hardcoded_password",
-                "message": "Possible hardcoded password or sensitive information.",
-                "severity": "High",
-                "suggestion": "Store secrets in environment variables."
-            })
 
+            add_issue(
+                issues,
+                "hardcoded_password",
+                "Possible hardcoded password or sensitive information.",
+                "High",
+                "Store secrets in environment variables."
+            )
+
+
+        # DOCUMENT WRITE
 
         if "document.write" in code:
-            issues.append({
-                "id": "document_write",
-                "message": "document.write() detected.",
-                "severity": "Medium",
-                "suggestion": "Use modern DOM manipulation methods instead."
-            })
+
+            add_issue(
+                issues,
+                "document_write",
+                "document.write() detected.",
+                "Medium",
+                "Use modern DOM manipulation methods instead."
+            )
 
 
     # ==========================================
-    # SCORE CALCULATION
+    # CALCULATE SCORE
     # ==========================================
 
-    score = 100
-
-    for issue in issues:
-
-        if issue["severity"] == "High":
-            score -= 30
-
-        elif issue["severity"] == "Medium":
-            score -= 15
-
-        elif issue["severity"] == "Low":
-            score -= 5
+    score = calculate_score(issues)
 
 
-    score = max(0, score)
-
+    # ==========================================
+    # RETURN RESULT
+    # ==========================================
 
     return {
         "language": language,
@@ -271,9 +487,7 @@ def analyze_code(request: CodeRequest):
 def fix_code(request: FixRequest):
 
     fixed_code = request.code
-
     issue_id = request.issue_id
-
     language = request.language.lower()
 
 
@@ -312,36 +526,58 @@ def fix_code(request: FixRequest):
 
 
     # ==========================================
-    # REPLACE BARE EXCEPT
+    # FIX BARE EXCEPT
     # ==========================================
 
     elif issue_id == "bare_except":
 
-        fixed_code = fixed_code.replace(
-            "except:",
-            "except Exception:"
+        fixed_code = re.sub(
+            r'^\s*except\s*:',
+            "except Exception:",
+            fixed_code,
+            flags=re.MULTILINE
         )
 
 
     # ==========================================
-    # REMOVE EVAL
+    # FIX EVAL
     # ==========================================
 
     elif issue_id == "dangerous_eval":
 
-        lines = fixed_code.split("\n")
+        if language == "python":
 
-        lines = [
-            line
-            for line in lines
-            if "eval(" not in line
-        ]
+            fixed_code = fixed_code.replace(
+                "eval(",
+                "ast.literal_eval("
+            )
 
-        fixed_code = "\n".join(lines)
+            if not re.search(
+                r'^\s*import ast\s*$',
+                fixed_code,
+                re.MULTILINE
+            ):
+
+                fixed_code = (
+                    "import ast\n\n"
+                    + fixed_code
+                )
+
+        else:
+
+            lines = fixed_code.split("\n")
+
+            lines = [
+                line
+                for line in lines
+                if "eval(" not in line
+            ]
+
+            fixed_code = "\n".join(lines)
 
 
     # ==========================================
-    # REMOVE EXEC
+    # FIX EXEC
     # ==========================================
 
     elif issue_id == "dangerous_exec":
@@ -358,69 +594,219 @@ def fix_code(request: FixRequest):
 
 
     # ==========================================
-    # FIX HARDCODED PASSWORD
+    # FIX HARDCODED PASSWORD / SECRET
     # ==========================================
 
     elif issue_id == "hardcoded_password":
 
+        # ------------------------------------------
+        # PYTHON
+        # ------------------------------------------
+
         if language == "python":
 
-            # Replace hardcoded password
             pattern = (
-                r"^\s*((?:password|passwd|pwd)\s*=\s*)"
-                r"['\"][^'\"]+['\"]\s*$"
+                r'^\s*'
+                r'(?P<variable>'
+                r'password|passwd|pwd|secret|api_key|apikey|token'
+                r')'
+                r'\s*=\s*'
+                r'["\'][^"\']+["\']'
+                r'\s*$'
             )
+
+
+            def python_secret_replacement(match):
+
+                variable = match.group("variable")
+
+                environment_name = variable.upper()
+
+                return (
+                    f'{variable} = '
+                    f'os.getenv("{environment_name}")'
+                )
+
 
             fixed_code = re.sub(
                 pattern,
-                r'\1os.getenv("PASSWORD")',
+                python_secret_replacement,
                 fixed_code,
                 flags=re.IGNORECASE | re.MULTILINE
             )
 
-            # Add import os if it doesn't exist
+
+            # Add import os if needed
+
             if not re.search(
                 r'^\s*(import os|from os import)',
                 fixed_code,
                 re.MULTILINE
             ):
+
                 fixed_code = (
                     "import os\n\n"
                     + fixed_code
                 )
 
 
+        # ------------------------------------------
+        # JAVASCRIPT
+        # ------------------------------------------
+
         elif language == "javascript":
 
             pattern = (
-                r'((?:const|let|var)?\s*'
-                r'(?:password|passwd|pwd)\s*=\s*)'
-                r'[\'"][^\'"]+[\'"]'
+                r'^\s*'
+                r'(?:(?:const|let|var)\s+)?'
+                r'(?P<variable>'
+                r'password|passwd|pwd|secret|api_key|apikey|token'
+                r')'
+                r'\s*=\s*'
+                r'["\'][^"\']+["\']'
+                r'\s*;?'
+                r'\s*$'
             )
+
+
+            def javascript_secret_replacement(match):
+
+                variable = match.group("variable")
+
+                environment_name = variable.upper()
+
+                return (
+                    f'const {variable} = '
+                    f'process.env.{environment_name};'
+                )
+
 
             fixed_code = re.sub(
                 pattern,
-                r'const password = process.env.PASSWORD',
+                javascript_secret_replacement,
                 fixed_code,
-                flags=re.IGNORECASE
+                flags=re.IGNORECASE | re.MULTILINE
             )
 
+
+        # ------------------------------------------
+        # JAVA
+        # ------------------------------------------
 
         elif language == "java":
 
             pattern = (
-                r'((?:String\s+)?'
-                r'(?:password|passwd|pwd)\s*=\s*)'
+                r'^\s*'
+                r'(?:String\s+)?'
+                r'(?P<variable>'
+                r'password|passwd|pwd|secret|api_key|apikey|token'
+                r')'
+                r'\s*=\s*'
                 r'"[^"]+"'
+                r'\s*;?'
+                r'\s*$'
             )
+
+
+            def java_secret_replacement(match):
+
+                variable = match.group("variable")
+
+                environment_name = variable.upper()
+
+                return (
+                    f'String {variable} = '
+                    f'System.getenv("{environment_name}");'
+                )
+
 
             fixed_code = re.sub(
                 pattern,
-                r'String password = System.getenv("PASSWORD")',
+                java_secret_replacement,
                 fixed_code,
-                flags=re.IGNORECASE
+                flags=re.IGNORECASE | re.MULTILINE
             )
 
+
+    # ==========================================
+    # FIX DANGEROUS SUBPROCESS
+    # ==========================================
+
+    elif issue_id == "dangerous_subprocess":
+
+        if language == "python":
+
+            fixed_code = re.sub(
+                r'shell\s*=\s*True',
+                "shell=False",
+                fixed_code
+            )
+
+
+    # ==========================================
+    # FIX DANGEROUS PICKLE
+    # ==========================================
+
+    elif issue_id == "dangerous_pickle":
+
+        if language == "python":
+
+            fixed_code = fixed_code.replace(
+                "pickle.loads(",
+                "json.loads("
+            )
+
+
+            if not re.search(
+                r'^\s*import json\s*$',
+                fixed_code,
+                re.MULTILINE
+            ):
+
+                fixed_code = (
+                    "import json\n\n"
+                    + fixed_code
+                )
+
+
+    # ==========================================
+    # SQL INJECTION
+    # ==========================================
+
+    elif issue_id == "possible_sql_injection":
+
+        # SQL queries often require application-specific
+        # context, so automatic replacement could break code.
+
+        return {
+            "fixed_code": fixed_code,
+            "message": (
+                "Automatic SQL injection fixing requires "
+                "application-specific context. Use parameterized queries."
+            )
+        }
+
+
+    # ==========================================
+    # ASSERT
+    # ==========================================
+
+    elif issue_id == "assert_in_production":
+
+        lines = fixed_code.split("\n")
+
+        lines = [
+            line
+            for line in lines
+            if not line.strip().startswith("assert ")
+        ]
+
+        fixed_code = "\n".join(lines)
+
+
+    # ==========================================
+    # RETURN FIXED CODE
+    # ==========================================
 
     return {
         "fixed_code": fixed_code,

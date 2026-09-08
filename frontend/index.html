@@ -13,63 +13,202 @@
 
 <body>
 
+    <!-- Background -->
+    <div class="background-glow glow-1"></div>
+    <div class="background-glow glow-2"></div>
+
+
     <div class="container">
 
-        <header>
-            <h1>🛡️ CodeGuardian AI</h1>
-            <p>AI-powered code review and security analysis</p>
+        <!-- HEADER -->
+
+        <header class="header">
+
+            <div class="logo">
+                🛡️
+            </div>
+
+            <div>
+                <h1>CodeGuardian <span>AI</span></h1>
+
+                <p>
+                    AI-powered code review and security analysis
+                </p>
+            </div>
+
         </header>
 
 
+        <!-- MAIN APP -->
+
         <main>
 
+
             <!-- CODE EDITOR -->
+
             <section class="editor-section">
 
-                <div class="editor-header">
+                <div class="section-header">
 
-                    <h2>Your Code</h2>
+                    <div>
+                        <span class="section-label">
+                            CODE ANALYSIS
+                        </span>
+
+                        <h2>Your Code</h2>
+                    </div>
+
 
                     <select id="language">
-                        <option value="python">Python</option>
-                        <option value="java">Java</option>
+
+                        <option value="python">
+                            🐍 Python
+                        </option>
+
+                        <option value="java">
+                            ☕ Java
+                        </option>
+
+                        <option value="javascript">
+                            🟨 JavaScript
+                        </option>
+
                     </select>
 
                 </div>
 
 
-                <textarea
-                    id="codeInput"
-                    placeholder="Paste your Python or Java code here..."
-                ></textarea>
+                <div class="editor-wrapper">
+
+                    <div class="editor-topbar">
+
+                        <div class="editor-dots">
+
+                            <span></span>
+                            <span></span>
+                            <span></span>
+
+                        </div>
+
+                        <span id="languageLabel">
+                            Python
+                        </span>
+
+                    </div>
+
+
+                    <textarea
+                        id="codeInput"
+                        placeholder="# Paste your code here...
+
+Example:
+
+password = '123456'
+
+print(password)
+
+eval('2 + 2')"
+                    ></textarea>
+
+                </div>
 
 
                 <button id="analyzeButton">
-                    🤖 Analyze Code
+
+                    <span class="button-icon">
+                        🤖
+                    </span>
+
+                    Analyze Code
+
                 </button>
 
-            </section>
 
+                <div class="editor-footer">
 
-            <!-- ANALYSIS RESULTS -->
-            <section class="results-section">
+                    <span>
+                        🔒 Secure analysis
+                    </span>
 
-                <h2>Analysis Results</h2>
-
-                <div id="results">
-
-                    <p>Your analysis results will appear here.</p>
+                    <span>
+                        ⚡ Instant results
+                    </span>
 
                 </div>
 
             </section>
 
+
+            <!-- RESULTS -->
+
+            <section class="results-section">
+
+                <div class="section-header">
+
+                    <div>
+
+                        <span class="section-label">
+                            SECURITY REPORT
+                        </span>
+
+                        <h2>Analysis Results</h2>
+
+                    </div>
+
+
+                    <div class="status-badge" id="statusBadge">
+
+                        ● Ready
+
+                    </div>
+
+                </div>
+
+
+                <div id="results" class="results-container">
+
+                    <div class="empty-state">
+
+                        <div class="empty-icon">
+                            🛡️
+                        </div>
+
+                        <h3>
+                            Ready to analyze
+                        </h3>
+
+                        <p>
+                            Paste your code and click
+                            <strong>Analyze Code</strong>
+                            to detect potential security and quality issues.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
         </main>
+
+
+        <!-- FOOTER -->
+
+        <footer>
+
+            <p>
+                🛡️ CodeGuardian AI
+                <span>•</span>
+                Secure Code Analysis
+            </p>
+
+        </footer>
+
 
     </div>
 
 
-    <!-- JAVASCRIPT -->
     <script src="script.js"></script>
 
 </body>
