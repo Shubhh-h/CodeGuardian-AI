@@ -31,9 +31,9 @@ analyzeButton.addEventListener("click", async () => {
 
     try {
 
-        // CONNECT TO BACKEND
+        // CONNECT TO DEPLOYED BACKEND
         const response = await fetch(
-            "https://codeguardian-ai-7r1b.onrender.com/analyze",
+            "https://codeguardian-ai-backend-c1nz.onrender.com/analyze",
             {
                 method: "POST",
 
@@ -51,7 +51,7 @@ analyzeButton.addEventListener("click", async () => {
 
         // CHECK SERVER RESPONSE
         if (!response.ok) {
-            throw new Error("Server error");
+            throw new Error(`Server error: ${response.status}`);
         }
 
 
@@ -132,7 +132,7 @@ analyzeButton.addEventListener("click", async () => {
 
     } catch (error) {
 
-        console.error(error);
+        console.error("Backend connection error:", error);
 
         results.innerHTML = `
 
