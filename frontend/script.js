@@ -3,27 +3,27 @@ const codeInput = document.getElementById("codeInput");
 const languageSelect = document.getElementById("language");
 const results = document.getElementById("results");
 
+const API_URL = "https://codeguardian-ai-backend-c1nz.onrender.com";
+
+
+// ==========================================
+// ANALYZE CODE
+// ==========================================
 
 analyzeButton.addEventListener("click", async () => {
 
     const code = codeInput.value;
     const language = languageSelect.value;
 
-
-    // CHECK IF CODE IS EMPTY
     if (!code.trim()) {
-
         results.innerHTML = `
             <p style="color: #ff6b6b;">
                 ⚠️ Please enter some code first.
             </p>
         `;
-
         return;
     }
 
-
-    // LOADING STATE
     analyzeButton.disabled = true;
     analyzeButton.innerHTML = "🔄 Analyzing...";
 
@@ -31,34 +31,26 @@ analyzeButton.addEventListener("click", async () => {
         <p>🔍 CodeGuardian is analyzing your code...</p>
     `;
 
-
     try {
 
-        // CONNECT TO YOUR ACTUAL RENDER BACKEND
-        const response = await fetch(
-            "https://codeguardian-ai-backend-c1nz.onrender.com/analyze",
-            {
-                method: "POST",
+        const response = await fetch(`${API_URL}/analyze`, {
+            method: "POST",
 
-                headers: {
-                    "Content-Type": "application/json"
-                },
+            headers: {
+                "Content-Type": "application/json"
+            },
 
-                body: JSON.stringify({
-                    code: code,
-                    language: language
-                })
-            }
-        );
-
+            body: JSON.stringify({
+                code: code,
+                language: language
+            })
+        });
 
         if (!response.ok) {
             throw new Error(`Server error: ${response.status}`);
         }
 
-
         const data = await response.json();
-
 
         let output = `
             <div class="score">
@@ -73,7 +65,6 @@ analyzeButton.addEventListener("click", async () => {
         `;
 
 
-        // NO ISSUES
         if (data.issues_found === 0) {
 
             output += `
@@ -82,11 +73,7 @@ analyzeButton.addEventListener("click", async () => {
                 </div>
             `;
 
-        }
-
-
-        // SHOW ISSUES
-        else {
+        } else {
 
             data.issues.forEach((issue) => {
 
@@ -107,19 +94,19 @@ analyzeButton.addEventListener("click", async () => {
                 ${issue.suggestion || "No suggestion available."}
             </p>
 
-            <button class="fix-button">
+            <button
+                class="fix-button"
+                data-issue-id="${issue.id}"
+            >
                 ✨ Fix with AI
             </button>
 
         </div>
     `;
 });
-
         }
 
-
         results.innerHTML = output;
-
 
     } catch (error) {
 
@@ -130,15 +117,153 @@ analyzeButton.addEventListener("click", async () => {
                 ❌ Backend connection failed.
             </p>
 
-            <p>
-                ${error.message}
-            </p>
+            <p>${error.message}</p>
         `;
 
     } finally {
 
         analyzeButton.disabled = false;
         analyzeButton.innerHTML = "🤖 Analyze Code";
+    }
+});
+
+
+// ==========================================
+// FIX CODE
+// ==========================================
+
+results.addEventListener("click", async (event) => {
+
+    if (!event.target.classList.contains("fix-button")) {
+        return;
+    }
+
+    const fixButton = event.target;
+    const issueId = fixButton.dataset.issueId;
+    const code = codeInput.value;
+    const language = languageSelect.value;
+
+    fixButton.disabled = true;
+    fixButton.innerHTML = "🔄 Fixing...";
+
+    try {
+
+        const response = await fetch(`${API_URL}/fix`, {
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                code: code,
+                language: language,
+                issue_id: issueId
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error(`Fix failed: ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        codeInput.value = data.fixed_code;
+
+        fixButton.innerHTML = "✅ Fixed!";
+
+        setTimeout(() => {
+            analyzeButton.click();
+        }, 700);
+
+    } catch (error) {
+
+        console.error(error);
+
+        fixButton.disabled = false;
+        fixButton.innerHTML = "❌ Fix Failed";
+
+        alert("Could not fix the issue: " + error.message);
+    }
+});
+// ==========================================
+// FIX CODE BUTTON
+// ==========================================
+
+results.addEventListener("click", async (event) => {
+
+    if (!event.target.classList.contains("fix-button")) {
+        return;
+    }
+
+    const fixButton = event.target;
+
+    const issueId = fixButton.dataset.issueId;
+
+    const code = codeInput.value;
+    const language = languageSelect.value;
+
+
+    fixButton.disabled = true;
+    fixButton.innerHTML = "🔄 Fixing...";
+
+
+    try {
+
+        const response = await fetch(
+            "https://codeguardian-ai-backend-c1nz.onrender.com/fix",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    code: code,
+                    language: language,
+                    issue_id: issueId
+                })
+            }
+        );
+
+
+        if (!response.ok) {
+            throw new Error(
+                `Fix failed: ${response.status}`
+            );
+        }
+
+
+        const data = await response.json();
+
+
+        // PUT FIXED CODE BACK INTO EDITOR
+        codeInput.value = data.fixed_code;
+
+
+        // SHOW SUCCESS
+        fixButton.innerHTML = "✅ Fixed!";
+
+
+        // AUTOMATICALLY ANALYZE AGAIN
+        setTimeout(() => {
+
+            analyzeButton.click();
+
+        }, 500);
+
+
+    } catch (error) {
+
+        console.error("Fix error:", error);
+
+        fixButton.innerHTML = "❌ Fix Failed";
+
+        alert(
+            "Could not fix the code: " +
+            error.message
+        );
 
     }
 
