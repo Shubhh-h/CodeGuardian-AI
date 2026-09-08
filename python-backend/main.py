@@ -3,23 +3,31 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 
-app = FastAPI()
+# Create FastAPI app
+app = FastAPI(
+    title="CodeGuardian AI API",
+    description="AI-powered code review and security analysis API",
+    version="1.0.0"
+)
 
 
+# Allow frontend to communicate with backend
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
+# Request model
 class CodeRequest(BaseModel):
     code: str
     language: str
 
 
+# Test route
 @app.get("/")
 def home():
     return {
@@ -27,6 +35,16 @@ def home():
     }
 
 
+# Health check
+@app.get("/health")
+def health():
+    return {
+        "status": "healthy",
+        "message": "CodeGuardian backend is running"
+    }
+
+
+# Analyze code
 @app.post("/analyze")
 def analyze_code(request: CodeRequest):
 
