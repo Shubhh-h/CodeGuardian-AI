@@ -31,29 +31,33 @@ analyzeButton.addEventListener("click", async () => {
 
     try {
 
-    const response = await fetch(
-        "https://codeguardian-ai-7tlb.onrender.com/analyze",
-        {
-            method: "POST",
+        // CONNECT TO BACKEND
+        const response = await fetch(
+            "https://codeguardian-ai-7tlb.onrender.com/analyze",
+            {
+                method: "POST",
 
-            headers: {
-                "Content-Type": "application/json"
-            },
+                headers: {
+                    "Content-Type": "application/json"
+                },
 
-            body: JSON.stringify({
-                code: code,
-                language: language
-            })
+                body: JSON.stringify({
+                    code: code,
+                    language: language
+                })
+            }
+        );
+
+
+        // CHECK SERVER RESPONSE
+        if (!response.ok) {
+            throw new Error("Server error");
         }
-    );
 
-    if (!response.ok) {
-        throw new Error("Server error");
-    }
 
-    const data = await response.json();
+        // GET DATA FROM BACKEND
+        const data = await response.json();
 
-    // rest of your code stays exactly the same
 
         let output = `
 
@@ -122,13 +126,13 @@ analyzeButton.addEventListener("click", async () => {
         }
 
 
+        // DISPLAY RESULTS
         results.innerHTML = output;
 
 
     } catch (error) {
 
         console.error(error);
-
 
         results.innerHTML = `
 
