@@ -31,29 +31,29 @@ analyzeButton.addEventListener("click", async () => {
 
     try {
 
-        const response = await fetch("/analyze",
-            {
-                method: "POST",
+    const response = await fetch(
+        "https://codeguardian-ai-7tlb.onrender.com/analyze",
+        {
+            method: "POST",
 
-                headers: {
-                    "Content-Type": "application/json"
-                },
+            headers: {
+                "Content-Type": "application/json"
+            },
 
-                body: JSON.stringify({
-                    code: code,
-                    language: language
-                })
-            }
-        );
-
-
-        if (!response.ok) {
-            throw new Error("Server error");
+            body: JSON.stringify({
+                code: code,
+                language: language
+            })
         }
+    );
 
+    if (!response.ok) {
+        throw new Error("Server error");
+    }
 
-        const data = await response.json();
+    const data = await response.json();
 
+    // rest of your code stays exactly the same
 
         let output = `
 
