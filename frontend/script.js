@@ -1,31 +1,93 @@
-const analyzeButton = document.getElementById("analyzeButton");
-const codeInput = document.getElementById("codeInput");
-const languageSelect = document.getElementById("language");
-const results = document.getElementById("results");
-const languageLabel = document.getElementById("languageLabel");
-const statusBadge = document.getElementById("statusBadge");
+const analyzeButton =
+    document.getElementById("analyzeButton");
 
-const API_URL = "https://codeguardian-ai-backend-c1nz.onrender.com";
+const codeInput =
+    document.getElementById("codeInput");
+
+const languageSelect =
+    document.getElementById("language");
+
+const languageLabel =
+    document.getElementById("languageLabel");
+
+const results =
+    document.getElementById("results");
+
+const statusBadge =
+    document.getElementById("statusBadge");
+
+const resizeDivider =
+    document.getElementById("resizeDivider");
+
+const appMain =
+    document.getElementById("appMain");
+
+
+const API_URL =
+    "https://codeguardian-ai-backend-c1nz.onrender.com";
 
 
 // ==========================================
-// UPDATE LANGUAGE LABEL
+// LANGUAGE LABEL
 // ==========================================
 
 function updateLanguageLabel() {
 
-    const language = languageSelect.value;
+    const language =
+        languageSelect.value;
 
     if (language === "python") {
-        languageLabel.textContent = "Python";
+
+        languageLabel.textContent =
+            "Python";
+
+        codeInput.placeholder =
+`# Paste your Python code here...
+
+Example:
+
+password = "123456"
+
+print(password)
+
+eval("2 + 2")`;
+
     }
 
     else if (language === "java") {
-        languageLabel.textContent = "Java";
+
+        languageLabel.textContent =
+            "Java";
+
+        codeInput.placeholder =
+`// Paste your Java code here...
+
+Example:
+
+String password = "123456";
+
+System.out.println(password);
+
+Runtime.getRuntime().exec("command");`;
+
     }
 
     else if (language === "javascript") {
-        languageLabel.textContent = "JavaScript";
+
+        languageLabel.textContent =
+            "JavaScript";
+
+        codeInput.placeholder =
+`// Paste your JavaScript code here...
+
+Example:
+
+const password = "123456";
+
+console.log(password);
+
+eval("2 + 2");`;
+
     }
 
 }
@@ -38,6 +100,24 @@ languageSelect.addEventListener(
 
 
 // ==========================================
+// STATUS BADGE
+// ==========================================
+
+function setStatus(
+    text,
+    type = "ready"
+) {
+
+    statusBadge.textContent =
+        `● ${text}`;
+
+    statusBadge.className =
+        `status-badge ${type}`;
+
+}
+
+
+// ==========================================
 // ANALYZE CODE
 // ==========================================
 
@@ -45,46 +125,66 @@ analyzeButton.addEventListener(
     "click",
     async () => {
 
-        const code = codeInput.value;
-        const language = languageSelect.value;
+        const code =
+            codeInput.value;
+
+        const language =
+            languageSelect.value;
 
 
-        // EMPTY CODE CHECK
+        // EMPTY CODE
 
         if (!code.trim()) {
 
             results.innerHTML = `
+
                 <div class="empty-state">
 
                     <div class="empty-icon">
                         ⚠️
                     </div>
 
-                    <h3>No code found</h3>
+                    <h3>
+                        No code found
+                    </h3>
 
                     <p>
-                        Please paste some code before running the analysis.
+                        Please paste some code before
+                        running the analysis.
                     </p>
 
                 </div>
+
             `;
 
+            setStatus(
+                "Waiting for code",
+                "warning"
+            );
+
             return;
+
         }
 
 
-        // LOADING STATE
+        // LOADING
 
-        analyzeButton.disabled = true;
+        analyzeButton.disabled =
+            true;
 
         analyzeButton.innerHTML = `
-            <span class="button-icon">🔄</span>
+            <span class="button-icon">
+                🔄
+            </span>
+
             Analyzing...
         `;
 
 
-        statusBadge.textContent = "● Scanning";
-        statusBadge.className = "status-badge scanning";
+        setStatus(
+            "Scanning...",
+            "scanning"
+        );
 
 
         results.innerHTML = `
@@ -95,11 +195,14 @@ analyzeButton.addEventListener(
                     🔍
                 </div>
 
-                <h3>Scanning your code...</h3>
+                <h3>
+                    Scanning your code...
+                </h3>
 
                 <p>
-                    CodeGuardian AI is checking for security issues
-                    and risky code patterns.
+                    CodeGuardian AI is checking
+                    for security issues and
+                    risky code patterns.
                 </p>
 
             </div>
@@ -109,21 +212,32 @@ analyzeButton.addEventListener(
 
         try {
 
-            const response = await fetch(
-                `${API_URL}/analyze`,
-                {
-                    method: "POST",
+            const response =
+                await fetch(
+                    `${API_URL}/analyze`,
+                    {
 
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
+                        method:
+                            "POST",
 
-                    body: JSON.stringify({
-                        code: code,
-                        language: language
-                    })
-                }
-            );
+                        headers: {
+                            "Content-Type":
+                                "application/json"
+                        },
+
+                        body:
+                            JSON.stringify({
+
+                                code:
+                                    code,
+
+                                language:
+                                    language
+
+                            })
+
+                    }
+                );
 
 
             if (!response.ok) {
@@ -135,27 +249,36 @@ analyzeButton.addEventListener(
             }
 
 
-            const data = await response.json();
+            const data =
+                await response.json();
 
 
-            // SCORE COLOR
+            // SCORE CLASS
 
-            let scoreClass = "good-score";
+            let scoreClass =
+                "good-score";
 
-            if (data.code_quality_score < 50) {
 
-                scoreClass = "bad-score";
+            if (
+                data.code_quality_score < 50
+            ) {
+
+                scoreClass =
+                    "bad-score";
 
             }
 
-            else if (data.code_quality_score < 75) {
+            else if (
+                data.code_quality_score < 75
+            ) {
 
-                scoreClass = "medium-score";
+                scoreClass =
+                    "medium-score";
 
             }
 
 
-            // RESULTS HEADER
+            // OUTPUT
 
             let output = `
 
@@ -163,15 +286,15 @@ analyzeButton.addEventListener(
 
                     ${data.code_quality_score}
 
-                    <span>/100</span>
+                    <span>
+                        /100
+                    </span>
 
                 </div>
 
 
                 <div class="score-label">
-
                     Code Quality Score
-
                 </div>
 
 
@@ -181,7 +304,12 @@ analyzeButton.addEventListener(
                         ${data.issues_found}
                     </strong>
 
-                    issue${data.issues_found === 1 ? "" : "s"}
+                    issue${
+                        data.issues_found === 1
+                            ? ""
+                            : "s"
+                    }
+
                     detected
 
                 </div>
@@ -191,18 +319,16 @@ analyzeButton.addEventListener(
 
             // NO ISSUES
 
-            if (data.issues_found === 0) {
+            if (
+                data.issues_found === 0
+            ) {
 
                 output += `
 
                     <div class="no-issues">
 
-                        <div class="success-icon">
-                            🎉
-                        </div>
-
                         <h3>
-                            Your code looks good!
+                            🎉 Your code looks good!
                         </h3>
 
                         <p>
@@ -216,7 +342,7 @@ analyzeButton.addEventListener(
             }
 
 
-            // SHOW ISSUES
+            // ISSUES
 
             else {
 
@@ -230,32 +356,31 @@ analyzeButton.addEventListener(
 
                         output += `
 
-                            <div class="issue ${issue.severity.toLowerCase()}">
+                            <div
+                                class="issue
+                                ${issue.severity.toLowerCase()}"
+                            >
 
-                                <div class="issue-header">
+                                <p>
 
-                                    <span class="issue-icon">
-                                        ⚠️
-                                    </span>
+                                    ⚠️
 
                                     <strong>
                                         ${issue.message}
                                     </strong>
 
-                                </div>
+                                </p>
 
 
-                                <div class="severity-row">
+                                <p>
 
-                                    <span>
-                                        Severity
-                                    </span>
+                                    Severity:
 
                                     <strong>
                                         ${issue.severity}
                                     </strong>
 
-                                </div>
+                                </p>
 
 
                                 <p class="suggestion">
@@ -298,29 +423,35 @@ analyzeButton.addEventListener(
             }
 
 
-            results.innerHTML = output;
+            results.innerHTML =
+                output;
 
 
             // UPDATE STATUS
 
-            if (data.issues_found === 0) {
+            if (
+                data.issues_found === 0
+            ) {
 
-                statusBadge.textContent = "● Secure";
-                statusBadge.className =
-                    "status-badge secure";
+                setStatus(
+                    "Secure",
+                    "secure"
+                );
 
             }
 
             else {
 
-                statusBadge.textContent =
-                    `● ${data.issues_found} Issue${data.issues_found === 1 ? "" : "s"}`;
-
-                statusBadge.className =
-                    "status-badge warning";
+                setStatus(
+                    `${data.issues_found} Issue${
+                        data.issues_found === 1
+                            ? ""
+                            : "s"
+                    } Found`,
+                    "danger"
+                );
 
             }
-
 
         }
 
@@ -331,13 +462,6 @@ analyzeButton.addEventListener(
                 "Analysis error:",
                 error
             );
-
-
-            statusBadge.textContent =
-                "● Error";
-
-            statusBadge.className =
-                "status-badge error";
 
 
             results.innerHTML = `
@@ -360,12 +484,20 @@ analyzeButton.addEventListener(
 
             `;
 
+
+            setStatus(
+                "Backend Offline",
+                "danger"
+            );
+
         }
 
 
         finally {
 
-            analyzeButton.disabled = false;
+            analyzeButton.disabled =
+                false;
+
 
             analyzeButton.innerHTML = `
 
@@ -374,6 +506,10 @@ analyzeButton.addEventListener(
                 </span>
 
                 Analyze Code
+
+                <span class="button-arrow">
+                    →
+                </span>
 
             `;
 
@@ -396,25 +532,31 @@ results.addEventListener(
                 "fix-button"
             )
         ) {
+
             return;
+
         }
 
 
-        const fixButton = event.target;
+        const fixButton =
+            event.target;
+
 
         const issueId =
             fixButton.dataset.issueId;
 
+
         const code =
             codeInput.value;
+
 
         const language =
             languageSelect.value;
 
 
-        // FIXING STATE
+        fixButton.disabled =
+            true;
 
-        fixButton.disabled = true;
 
         fixButton.innerHTML =
             "🔄 Fixing...";
@@ -422,28 +564,37 @@ results.addEventListener(
 
         try {
 
-            const response = await fetch(
-                `${API_URL}/fix`,
-                {
-                    method: "POST",
+            const response =
+                await fetch(
+                    `${API_URL}/fix`,
+                    {
 
-                    headers: {
-                        "Content-Type":
-                            "application/json"
-                    },
+                        method:
+                            "POST",
 
-                    body: JSON.stringify({
+                        headers: {
 
-                        code: code,
+                            "Content-Type":
+                                "application/json"
 
-                        language: language,
+                        },
 
-                        issue_id: issueId
+                        body:
+                            JSON.stringify({
 
-                    })
+                                code:
+                                    code,
 
-                }
-            );
+                                language:
+                                    language,
+
+                                issue_id:
+                                    issueId
+
+                            })
+
+                    }
+                );
 
 
             if (!response.ok) {
@@ -459,7 +610,7 @@ results.addEventListener(
                 await response.json();
 
 
-            // PUT FIXED CODE BACK
+            // UPDATE CODE
 
             codeInput.value =
                 data.fixed_code;
@@ -471,7 +622,7 @@ results.addEventListener(
                 "✅ Fixed!";
 
 
-            // ANALYZE AGAIN
+            // RE-ANALYZE
 
             setTimeout(
                 () => {
@@ -479,9 +630,8 @@ results.addEventListener(
                     analyzeButton.click();
 
                 },
-                700
+                600
             );
-
 
         }
 
@@ -494,7 +644,9 @@ results.addEventListener(
             );
 
 
-            fixButton.disabled = false;
+            fixButton.disabled =
+                false;
+
 
             fixButton.innerHTML =
                 "❌ Fix Failed";
@@ -512,7 +664,127 @@ results.addEventListener(
 
 
 // ==========================================
+// DRAGGABLE PANEL DIVIDER
+// ==========================================
+
+let isResizing =
+    false;
+
+
+resizeDivider.addEventListener(
+    "mousedown",
+    () => {
+
+        isResizing =
+            true;
+
+
+        document.body.style.cursor =
+            "col-resize";
+
+
+        document.body.style.userSelect =
+            "none";
+
+
+        resizeDivider.classList.add(
+            "active"
+        );
+
+    }
+);
+
+
+document.addEventListener(
+    "mousemove",
+    (event) => {
+
+        if (!isResizing) {
+
+            return;
+
+        }
+
+
+        const mainRect =
+            appMain.getBoundingClientRect();
+
+
+        const dividerWidth =
+            10;
+
+
+        const minPanelWidth =
+            350;
+
+
+        let newEditorWidth =
+            event.clientX -
+            mainRect.left;
+
+
+        const maxEditorWidth =
+            mainRect.width -
+            minPanelWidth -
+            dividerWidth;
+
+
+        newEditorWidth =
+            Math.max(
+                minPanelWidth,
+
+                Math.min(
+                    newEditorWidth,
+                    maxEditorWidth
+                )
+            );
+
+
+        appMain.style.gridTemplateColumns =
+            `${newEditorWidth}px ${dividerWidth}px 1fr`;
+
+    }
+);
+
+
+document.addEventListener(
+    "mouseup",
+    () => {
+
+        if (!isResizing) {
+
+            return;
+
+        }
+
+
+        isResizing =
+            false;
+
+
+        document.body.style.cursor =
+            "";
+
+
+        document.body.style.userSelect =
+            "";
+
+
+        resizeDivider.classList.remove(
+            "active"
+        );
+
+    }
+);
+
+
+// ==========================================
 // INITIAL SETUP
 // ==========================================
 
 updateLanguageLabel();
+
+setStatus(
+    "Ready",
+    "ready"
+);

@@ -28,6 +28,7 @@ body {
 
 .background-glow {
     position: fixed;
+
     width: 500px;
     height: 500px;
 
@@ -101,12 +102,16 @@ body {
 
     border-radius: 16px;
 
-    background: rgba(37, 99, 235, 0.18);
+    background:
+        rgba(37, 99, 235, 0.18);
 
-    border: 1px solid rgba(96, 165, 250, 0.25);
+    border:
+        1px solid
+        rgba(96, 165, 250, 0.25);
 
     box-shadow:
-        0 0 25px rgba(37, 99, 235, 0.25);
+        0 0 25px
+        rgba(37, 99, 235, 0.25);
 }
 
 
@@ -139,12 +144,13 @@ main {
     display: grid;
 
     grid-template-columns:
-        minmax(0, 1fr)
-        minmax(0, 1fr);
+        minmax(350px, 1fr)
+        10px
+        minmax(350px, 1fr);
 
-    gap: 25px;
+    gap: 0;
 
-    align-items: start;
+    align-items: stretch;
 }
 
 
@@ -173,6 +179,59 @@ main {
     box-shadow:
         0 15px 45px
         rgba(0, 0, 0, 0.28);
+}
+
+
+/* =========================================
+   DRAGGABLE DIVIDER
+========================================= */
+
+.resize-divider {
+    width: 10px;
+
+    cursor: col-resize;
+
+    position: relative;
+
+    user-select: none;
+}
+
+
+.resize-divider::before {
+    content: "";
+
+    position: absolute;
+
+    top: 20px;
+    bottom: 20px;
+
+    left: 4px;
+
+    width: 2px;
+
+    border-radius: 20px;
+
+    background:
+        rgba(148, 163, 184, 0.28);
+
+    transition:
+        background 0.2s ease,
+        width 0.2s ease;
+}
+
+
+.resize-divider:hover::before,
+.resize-divider.active::before {
+    left: 2px;
+
+    width: 6px;
+
+    background:
+        #60a5fa;
+
+    box-shadow:
+        0 0 15px
+        rgba(96, 165, 250, 0.6);
 }
 
 
@@ -248,16 +307,12 @@ main {
 
 /* =========================================
    EDITOR WRAPPER
-   RESIZABLE SIDEWAYS + DOWNWARDS
 ========================================= */
 
 .editor-wrapper {
     width: 100%;
 
-    min-width: 350px;
     min-height: 250px;
-
-    max-width: 100%;
 
     border-radius: 14px;
 
@@ -269,13 +324,9 @@ main {
 
     overflow: auto;
 
-    /*
-       THIS ENABLES THE BOTTOM-RIGHT
-       DRAG HANDLE FOR:
-       ↔ SIDEWAYS RESIZING
-       ↕ VERTICAL RESIZING
-    */
-    resize: both;
+    resize: vertical;
+
+    max-width: 100%;
 }
 
 
@@ -352,8 +403,6 @@ main {
 
     width: 100%;
 
-    min-width: 100%;
-
     height: 430px;
 
     min-height: 200px;
@@ -426,7 +475,8 @@ main {
 
 
 #analyzeButton:hover {
-    transform: translateY(-2px);
+    transform:
+        translateY(-2px);
 
     box-shadow:
         0 10px 25px
@@ -445,6 +495,11 @@ main {
 
 .button-icon {
     margin-right: 8px;
+}
+
+
+.button-arrow {
+    margin-left: 8px;
 }
 
 
@@ -490,6 +545,50 @@ main {
     font-weight: bold;
 
     white-space: nowrap;
+}
+
+
+.status-badge.scanning {
+    color: #60a5fa;
+
+    background:
+        rgba(37, 99, 235, 0.12);
+
+    border-color:
+        rgba(96, 165, 250, 0.3);
+}
+
+
+.status-badge.warning {
+    color: #fbbf24;
+
+    background:
+        rgba(245, 158, 11, 0.1);
+
+    border-color:
+        rgba(245, 158, 11, 0.25);
+}
+
+
+.status-badge.danger {
+    color: #f87171;
+
+    background:
+        rgba(239, 68, 68, 0.1);
+
+    border-color:
+        rgba(239, 68, 68, 0.25);
+}
+
+
+.status-badge.secure {
+    color: #4ade80;
+
+    background:
+        rgba(34, 197, 94, 0.12);
+
+    border-color:
+        rgba(34, 197, 94, 0.3);
 }
 
 
@@ -811,11 +910,18 @@ footer span {
         grid-template-columns: 1fr;
     }
 
+
+    .resize-divider {
+        display: none;
+    }
+
+
     .editor-wrapper {
         resize: vertical;
 
         max-width: 100%;
     }
+
 }
 
 

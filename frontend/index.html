@@ -41,7 +41,7 @@
 
         <!-- MAIN APP -->
 
-        <main>
+        <main id="appMain">
 
 
             <!-- CODE EDITOR -->
@@ -51,11 +51,13 @@
                 <div class="section-header">
 
                     <div>
+
                         <span class="section-label">
                             CODE ANALYSIS
                         </span>
 
                         <h2>Your Code</h2>
+
                     </div>
 
 
@@ -78,6 +80,8 @@
                 </div>
 
 
+                <!-- CODE EDITOR -->
+
                 <div class="editor-wrapper">
 
                     <div class="editor-topbar">
@@ -90,6 +94,7 @@
 
                         </div>
 
+
                         <span id="languageLabel">
                             Python
                         </span>
@@ -99,6 +104,7 @@
 
                     <textarea
                         id="codeInput"
+                        spellcheck="false"
                         placeholder="# Paste your code here...
 
 Example:
@@ -113,6 +119,8 @@ eval('2 + 2')"
                 </div>
 
 
+                <!-- ANALYZE BUTTON -->
+
                 <button id="analyzeButton">
 
                     <span class="button-icon">
@@ -121,8 +129,14 @@ eval('2 + 2')"
 
                     Analyze Code
 
+                    <span class="button-arrow">
+                        →
+                    </span>
+
                 </button>
 
+
+                <!-- EDITOR FOOTER -->
 
                 <div class="editor-footer">
 
@@ -137,6 +151,16 @@ eval('2 + 2')"
                 </div>
 
             </section>
+
+
+            <!-- DRAGGABLE DIVIDER -->
+
+            <div
+                class="resize-divider"
+                id="resizeDivider"
+                aria-label="Resize panels"
+                role="separator"
+            ></div>
 
 
             <!-- RESULTS -->
@@ -156,7 +180,10 @@ eval('2 + 2')"
                     </div>
 
 
-                    <div class="status-badge" id="statusBadge">
+                    <div
+                        class="status-badge"
+                        id="statusBadge"
+                    >
 
                         ● Ready
 
@@ -165,7 +192,12 @@ eval('2 + 2')"
                 </div>
 
 
-                <div id="results" class="results-container">
+                <!-- RESULTS -->
+
+                <div
+                    id="results"
+                    class="results-container"
+                >
 
                     <div class="empty-state">
 
@@ -180,7 +212,8 @@ eval('2 + 2')"
                         <p>
                             Paste your code and click
                             <strong>Analyze Code</strong>
-                            to detect potential security and quality issues.
+                            to detect potential security and
+                            quality issues.
                         </p>
 
                     </div>
