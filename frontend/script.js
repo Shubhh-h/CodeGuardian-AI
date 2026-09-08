@@ -90,27 +90,30 @@ analyzeButton.addEventListener("click", async () => {
 
             data.issues.forEach((issue) => {
 
-                output += `
-                    <div class="issue ${issue.severity.toLowerCase()}">
+    output += `
+        <div class="issue ${issue.severity.toLowerCase()}">
 
-                        <p>
-                            ⚠️ <strong>${issue.message}</strong>
-                        </p>
+            <p>
+                ⚠️ <strong>${issue.message}</strong>
+            </p>
 
-                        <p>
-                            Severity:
-                            <strong>${issue.severity}</strong>
-                        </p>
+            <p>
+                Severity:
+                <strong>${issue.severity}</strong>
+            </p>
 
-                        <p class="suggestion">
-                            💡 <strong>Suggestion:</strong>
-                            ${issue.suggestion || "No suggestion available."}
-                        </p>
+            <p class="suggestion">
+                💡 <strong>Suggestion:</strong>
+                ${issue.suggestion || "No suggestion available."}
+            </p>
 
-                    </div>
-                `;
+            <button class="fix-button">
+                ✨ Fix with AI
+            </button>
 
-            });
+        </div>
+    `;
+});
 
         }
 
