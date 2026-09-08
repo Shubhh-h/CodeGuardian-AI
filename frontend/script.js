@@ -10,8 +10,7 @@ analyzeButton.addEventListener("click", async () => {
     const language = languageSelect.value;
 
 
-    // CHECK EMPTY CODE
-
+    // CHECK IF CODE IS EMPTY
     if (!code.trim()) {
 
         results.innerHTML = `
@@ -25,22 +24,19 @@ analyzeButton.addEventListener("click", async () => {
 
 
     // LOADING STATE
-
     analyzeButton.disabled = true;
-
     analyzeButton.innerHTML = "🔄 Analyzing...";
 
     results.innerHTML = `
-        <p>
-            🔍 CodeGuardian is analyzing your code...
-        </p>
+        <p>🔍 CodeGuardian is analyzing your code...</p>
     `;
 
 
     try {
 
+        // CONNECT TO YOUR ACTUAL RENDER BACKEND
         const response = await fetch(
-            "https://codeguardian-ai-7r1b.onrender.com/analyze",
+            "https://codeguardian-ai-backend-c1nz.onrender.com/analyze",
             {
                 method: "POST",
 
@@ -57,11 +53,7 @@ analyzeButton.addEventListener("click", async () => {
 
 
         if (!response.ok) {
-
-            throw new Error(
-                `Server error: ${response.status}`
-            );
-
+            throw new Error(`Server error: ${response.status}`);
         }
 
 
@@ -69,95 +61,53 @@ analyzeButton.addEventListener("click", async () => {
 
 
         let output = `
-
             <div class="score">
-
                 ${data.code_quality_score}/100
-
             </div>
 
-
             <p>
-
-                <strong>
-                    Issues Found: ${data.issues_found}
-                </strong>
-
+                <strong>Issues Found: ${data.issues_found}</strong>
             </p>
 
-
             <h3>Detected Issues</h3>
-
         `;
 
 
         // NO ISSUES
-
         if (data.issues_found === 0) {
 
             output += `
-
                 <div class="no-issues">
-
-                    🎉 No issues found!
-
-                    <br>
-
-                    Your code looks good.
-
+                    🎉 No issues found! Your code looks good.
                 </div>
-
             `;
 
         }
 
 
-        // DISPLAY ISSUES
-
+        // SHOW ISSUES
         else {
 
             data.issues.forEach((issue) => {
 
                 output += `
-
                     <div class="issue ${issue.severity.toLowerCase()}">
 
                         <p>
-
-                            ⚠️
-
-                            <strong>
-                                ${issue.message}
-                            </strong>
-
+                            ⚠️ <strong>${issue.message}</strong>
                         </p>
-
 
                         <p>
-
                             Severity:
-
-                            <strong>
-                                ${issue.severity}
-                            </strong>
-
+                            <strong>${issue.severity}</strong>
                         </p>
 
-
                         <p class="suggestion">
-
-                            💡
-
-                            <strong>
-                                Suggestion:
-                            </strong>
-
-                            ${issue.suggestion}
-
+                            💡 <strong>Suggestion:</strong>
+                            ${issue.suggestion || "No suggestion available."}
                         </p>
 
                     </div>
-
                 `;
 
             });
@@ -172,32 +122,19 @@ analyzeButton.addEventListener("click", async () => {
 
         console.error(error);
 
-
         results.innerHTML = `
-
             <p style="color: #ff6b6b;">
-
                 ❌ Backend connection failed.
-
             </p>
 
             <p>
-
                 ${error.message}
-
             </p>
-
         `;
 
-    }
-
-
-    // RESTORE BUTTON
-
-    finally {
+    } finally {
 
         analyzeButton.disabled = false;
-
         analyzeButton.innerHTML = "🤖 Analyze Code";
 
     }
