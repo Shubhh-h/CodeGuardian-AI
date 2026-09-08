@@ -64,15 +64,16 @@ def analyze_code(request: CodeRequest):
             })
 
 
-        # Detect actual hardcoded passwords only
+        # Detect only a password assigned directly to a string literal.
+        # This will NOT flag: password = os.getenv("PASSWORD")
         hardcoded_password_pattern = (
-            r'(password|passwd|pwd)\s*=\s*[\'"][^\'"]+[\'"]'
+            r"^\s*(?:password|passwd|pwd)\s*=\s*['\"][^'\"]+['\"]\s*$"
         )
 
         if re.search(
             hardcoded_password_pattern,
             code,
-            re.IGNORECASE
+            re.IGNORECASE | re.MULTILINE
         ):
             issues.append({
                 "id": "hardcoded_password",
@@ -127,15 +128,15 @@ def analyze_code(request: CodeRequest):
             })
 
 
-        # Detect actual hardcoded password
+        # Detect only a password assigned directly to a string literal.
         java_password_pattern = (
-            r'(password|passwd|pwd)\s*=\s*"[^"]+"'
+            r"^\s*(?:String\s+)?(?:password|passwd|pwd)\s*=\s*\"[^\"]+\"\s*;?\s*$"
         )
 
         if re.search(
             java_password_pattern,
             code,
-            re.IGNORECASE
+            re.IGNORECASE | re.MULTILINE
         ):
             issues.append({
                 "id": "hardcoded_password",
@@ -205,15 +206,16 @@ def analyze_code(request: CodeRequest):
             })
 
 
-        # Detect actual hardcoded password
+        # Detect only a password assigned directly to a string literal.
+        # This will NOT flag: const password = process.env.PASSWORD;
         javascript_password_pattern = (
-            r'(password|passwd|pwd)\s*=\s*[\'"][^\'"]+[\'"]'
+            r"^\s*(?:const|let|var)?\s*(?:password|passwd|pwd)\s*=\s*['\"][^'\"]+['\"]\s*;?\s*$"
         )
 
         if re.search(
             javascript_password_pattern,
             code,
-            re.IGNORECASE
+            re.IGNORECASE | re.MULTILINE
         ):
             issues.append({
                 "id": "hardcoded_password",
@@ -365,15 +367,15 @@ def fix_code(request: FixRequest):
 
             # Replace hardcoded password
             pattern = (
-                r'((?:password|passwd|pwd)\s*=\s*)'
-                r'[\'"][^\'"]+[\'"]'
+                r"^\s*((?:password|passwd|pwd)\s*=\s*)"
+                r"['\"][^'\"]+['\"]\s*$"
             )
 
             fixed_code = re.sub(
                 pattern,
                 r'\1os.getenv("PASSWORD")',
                 fixed_code,
-                flags=re.IGNORECASE
+                flags=re.IGNORECASE | re.MULTILINE
             )
 
             # Add import os if it doesn't exist
