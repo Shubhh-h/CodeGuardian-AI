@@ -33,7 +33,7 @@ analyzeButton.addEventListener("click", async () => {
 
         // CONNECT TO BACKEND
         const response = await fetch(
-            "https://codeguardian-ai-7tlb.onrender.com/analyze",
+            "https://codeguardian-ai-7r1b.onrender.com/analyze",
             {
                 method: "POST",
 
