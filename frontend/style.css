@@ -111,35 +111,27 @@ button:hover {
     margin: 20px 0;
 }
 
-@media (max-width: 800px) {
-    main {
-        grid-template-columns: 1fr;
-    }
-}
 .fix-button {
     width: 100%;
     margin-top: 12px;
     padding: 10px;
-
     border: none;
     border-radius: 8px;
-
     cursor: pointer;
-
     background: #3152a3;
     color: white;
-
     font-size: 15px;
     font-weight: bold;
-
-    transition: transform 0.2s, opacity 0.2s;
+    transition: 0.2s;
 }
 
-
 .fix-button:hover {
-
     transform: scale(1.02);
-
     opacity: 0.9;
+}
 
+@media (max-width: 800px) {
+    main {
+        grid-template-columns: 1fr;
+    }
 }
