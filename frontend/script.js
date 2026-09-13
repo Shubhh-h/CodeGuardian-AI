@@ -2,6 +2,8 @@ const analyzeButton = document.getElementById("analyzeButton");
 const codeInput = document.getElementById("codeInput");
 const languageSelect = document.getElementById("language");
 const composerHint = document.getElementById("composerHint");
+const addFileButton = document.getElementById("addFileButton");
+const queuedFilesEl = document.getElementById("queuedFiles");
 const chatFeed = document.getElementById("chatFeed");
 const chatEmpty = document.getElementById("chatEmpty");
 const clearHistoryButton = document.getElementById("clearHistoryButton");
@@ -12,9 +14,23 @@ const API_URL = "https://codeguardian-ai-backend-c1nz.onrender.com";
 const HISTORY_KEY = "codeguardian_history_v1";
 const MAX_HISTORY_ENTRIES = 50;
  
+const LANGUAGE_LABELS = {
+    python: "Python",
+    java: "Java",
+    javascript: "JavaScript",
+    c: "C",
+    cpp: "C++",
+};
+ 
 // In-memory copy of history, kept in sync with localStorage.
-// Each entry: { language, code, result: {...} | null, error: string | null }
+// Two kinds of entries:
+//   { type: "analysis", timestamp, language, code, result, error }
+//   { type: "explain", timestamp, question, reply, error, sourceIndex }
 let history = loadHistory();
+ 
+// Files queued up to send together as one batch (multi-file support).
+// Each item: { language, code }
+let queuedFiles = [];
  
  
 // ==========================================
@@ -40,6 +56,12 @@ function saveHistory() {
     }
 }
  
+function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str == null ? "" : str;
+    return div.innerHTML;
+}
+ 
  
 // ==========================================
 // LANGUAGE HINT + PLACEHOLDER
@@ -49,13 +71,7 @@ function updateLanguageHint() {
  
     const language = languageSelect.value;
  
-    const labels = {
-        python: "Python",
-        java: "Java",
-        javascript: "JavaScript",
-    };
- 
-    composerHint.textContent = `Analyzing as ${labels[language]}`;
+    composerHint.textContent = `Analyzing as ${LANGUAGE_LABELS[language]}`;
  
     const placeholders = {
         python:
@@ -88,6 +104,26 @@ const password = "123456";
 console.log(password);
  
 eval("2 + 2");`,
+        c:
+`// Paste your C code here...
+ 
+Example:
+ 
+char password[] = "123456";
+ 
+printf(password);
+ 
+system("rm -rf /");`,
+        cpp:
+`// Paste your C++ code here...
+ 
+Example:
+ 
+std::string password = "123456";
+ 
+std::cout << password;
+ 
+system("rm -rf /");`,
     };
  
     codeInput.placeholder = placeholders[language];
@@ -112,13 +148,27 @@ function renderUserMessage(entry) {
  
     const node = userMessageTemplate.content.cloneNode(true);
  
-    const labels = { python: "Python", java: "Java", javascript: "JavaScript" };
- 
-    node.querySelector(".message-lang").textContent = labels[entry.language] || entry.language;
+    node.querySelector(".message-lang").textContent = LANGUAGE_LABELS[entry.language] || entry.language;
     node.querySelector(".message-time").textContent = new Date(entry.timestamp).toLocaleTimeString();
     node.querySelector(".message-code").textContent = entry.code;
  
     chatFeed.appendChild(node);
+}
+ 
+function buildExplainBox() {
+    return `
+        <div class="explain-box">
+            <button type="button" class="explain-all-button">💬 Explain these results</button>
+            <div class="ask-row">
+                <input
+                    type="text"
+                    class="ask-input"
+                    placeholder="Ask a question about this code..."
+                />
+                <button type="button" class="ask-button">Ask</button>
+            </div>
+        </div>
+    `;
 }
  
 function buildResultBody(result) {
@@ -192,12 +242,12 @@ function renderBotMessage(entry, historyIndex) {
     if (entry.error) {
         statusEl.textContent = "● Backend Offline";
         statusEl.className = "message-status status-danger";
-        bodyEl.innerHTML = `<p class="error-text">❌ ${entry.error}</p>`;
+        bodyEl.innerHTML = `<p class="error-text">❌ ${escapeHtml(entry.error)}</p>`;
     } else if (entry.result) {
         const status = statusFromResult(entry.result);
         statusEl.textContent = `● ${status.text}`;
         statusEl.className = `message-status ${status.cls}`;
-        bodyEl.innerHTML = buildResultBody(entry.result);
+        bodyEl.innerHTML = buildResultBody(entry.result) + buildExplainBox();
     } else {
         statusEl.textContent = "● Scanning...";
         statusEl.className = "message-status status-scanning";
@@ -209,17 +259,120 @@ function renderBotMessage(entry, historyIndex) {
     return chatFeed.lastElementChild;
 }
  
+function renderQuestionMessage(entry) {
+ 
+    const html = `
+        <div class="message message-user message-question">
+            <div class="message-avatar">🧑‍💻</div>
+            <div class="message-bubble">
+                <div class="message-meta">
+                    <span class="message-time">${new Date(entry.timestamp).toLocaleTimeString()}</span>
+                </div>
+                <p class="message-text">${escapeHtml(entry.question)}</p>
+            </div>
+        </div>
+    `;
+ 
+    chatFeed.insertAdjacentHTML("beforeend", html);
+}
+ 
+function renderExplainReply(entry, historyIndex) {
+ 
+    let statusText = "● Thinking...";
+    let statusCls = "status-scanning";
+    let bodyHtml = `<p>🧠 Thinking this through…</p>`;
+ 
+    if (entry.error) {
+        statusText = "● Explainer Offline";
+        statusCls = "status-danger";
+        bodyHtml = `<p class="error-text">❌ ${escapeHtml(entry.error)}</p>`;
+    } else if (entry.reply) {
+        statusText = "● AI Explanation";
+        statusCls = "status-secure";
+        bodyHtml = `<p class="message-text">${escapeHtml(entry.reply)}</p>`;
+    }
+ 
+    const html = `
+        <div class="message message-bot message-explain-reply">
+            <div class="message-avatar">🧠</div>
+            <div class="message-bubble" data-history-index="${historyIndex}">
+                <div class="message-meta">
+                    <span class="message-status ${statusCls}">${statusText}</span>
+                </div>
+                <div class="message-body">${bodyHtml}</div>
+            </div>
+        </div>
+    `;
+ 
+    chatFeed.insertAdjacentHTML("beforeend", html);
+ 
+    return chatFeed.lastElementChild;
+}
+ 
 function renderFullHistory() {
     chatFeed.querySelectorAll(".message").forEach((el) => el.remove());
  
     history.forEach((entry, index) => {
-        renderUserMessage(entry);
-        renderBotMessage(entry, index);
+        if (entry.type === "explain") {
+            renderQuestionMessage(entry);
+            renderExplainReply(entry, index);
+        } else {
+            renderUserMessage(entry);
+            renderBotMessage(entry, index);
+        }
     });
  
     toggleEmptyState();
     scrollToBottom();
 }
+ 
+ 
+// ==========================================
+// QUEUED FILES (multi-file batches)
+// ==========================================
+ 
+function renderQueuedFiles() {
+ 
+    if (queuedFiles.length === 0) {
+        queuedFilesEl.innerHTML = "";
+        queuedFilesEl.classList.remove("has-files");
+        return;
+    }
+ 
+    queuedFilesEl.classList.add("has-files");
+ 
+    queuedFilesEl.innerHTML = queuedFiles.map((file, index) => `
+        <span class="file-chip">
+            File ${index + 1} · ${LANGUAGE_LABELS[file.language] || file.language}
+            <button type="button" class="remove-file-chip" data-index="${index}">×</button>
+        </span>
+    `).join("");
+}
+ 
+addFileButton.addEventListener("click", () => {
+ 
+    const code = codeInput.value;
+ 
+    if (!code.trim()) {
+        codeInput.focus();
+        return;
+    }
+ 
+    queuedFiles.push({ language: languageSelect.value, code });
+    codeInput.value = "";
+    renderQueuedFiles();
+});
+ 
+queuedFilesEl.addEventListener("click", (event) => {
+ 
+    if (!event.target.classList.contains("remove-file-chip")) {
+        return;
+    }
+ 
+    const index = Number(event.target.dataset.index);
+    queuedFiles.splice(index, 1);
+    renderQueuedFiles();
+});
  
  
 // ==========================================
@@ -229,6 +382,7 @@ function renderFullHistory() {
 async function sendMessage(code, language) {
  
     const entry = {
+        type: "analysis",
         timestamp: Date.now(),
         language,
         code,
@@ -243,9 +397,6 @@ async function sendMessage(code, language) {
     const botEl = renderBotMessage(entry, historyIndex);
     toggleEmptyState();
     scrollToBottom();
- 
-    analyzeButton.disabled = true;
-    analyzeButton.textContent = "Sending...";
  
     try {
  
@@ -274,23 +425,39 @@ async function sendMessage(code, language) {
     botEl.replaceWith(freshBotEl);
  
     scrollToBottom();
- 
-    analyzeButton.disabled = false;
-    analyzeButton.innerHTML = `Send <span class="button-arrow">➜</span>`;
 }
  
-analyzeButton.addEventListener("click", () => {
+analyzeButton.addEventListener("click", async () => {
  
     const code = codeInput.value;
     const language = languageSelect.value;
  
-    if (!code.trim()) {
+    const filesToSend = [...queuedFiles];
+ 
+    if (code.trim()) {
+        filesToSend.push({ language, code });
+    }
+ 
+    if (filesToSend.length === 0) {
         codeInput.focus();
         return;
     }
  
     codeInput.value = "";
-    sendMessage(code, language);
+    queuedFiles = [];
+    renderQueuedFiles();
+ 
+    analyzeButton.disabled = true;
+    analyzeButton.textContent = filesToSend.length > 1 ? "Sending files..." : "Sending...";
+ 
+    // Send one at a time so they appear in order, like separate
+    // messages in the same conversation.
+    for (const file of filesToSend) {
+        await sendMessage(file.code, file.language);
+    }
+ 
+    analyzeButton.disabled = false;
+    analyzeButton.innerHTML = `Send <span class="button-arrow">➜</span>`;
 });
  
 // Allow Ctrl/Cmd+Enter to send, like a chat app.
@@ -302,19 +469,12 @@ codeInput.addEventListener("keydown", (event) => {
  
  
 // ==========================================
-// FIX BUTTON (delegated, works for history too)
+// ASK / EXPLAIN (real AI, via the backend)
 // ==========================================
  
-chatFeed.addEventListener("click", async (event) => {
+async function askAboutEntry(triggerEl, question) {
  
-    if (!event.target.classList.contains("fix-button")) {
-        return;
-    }
- 
-    const fixButton = event.target;
-    const issueId = fixButton.dataset.issueId;
- 
-    const bubble = fixButton.closest(".message-bubble");
+    const bubble = triggerEl.closest(".message-bubble");
     const historyIndex = Number(bubble.dataset.historyIndex);
     const sourceEntry = history[historyIndex];
  
@@ -322,40 +482,141 @@ chatFeed.addEventListener("click", async (event) => {
         return;
     }
  
-    fixButton.disabled = true;
-    fixButton.textContent = "🔄 Fixing...";
+    const entry = {
+        type: "explain",
+        timestamp: Date.now(),
+        question: question || "Explain these results in plain language",
+        reply: null,
+        error: null,
+        sourceIndex: historyIndex,
+    };
+ 
+    history.push(entry);
+    const newIndex = history.length - 1;
+ 
+    renderQuestionMessage(entry);
+    const replyEl = renderExplainReply(entry, newIndex);
+    scrollToBottom();
  
     try {
  
-        const response = await fetch(`${API_URL}/fix`, {
+        const response = await fetch(`${API_URL}/explain`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 code: sourceEntry.code,
                 language: sourceEntry.language,
-                issue_id: issueId,
+                issues: sourceEntry.result.issues || [],
+                question: question || null,
             }),
         });
  
         if (!response.ok) {
-            throw new Error(`Fix failed: ${response.status}`);
+            throw new Error(`Server error: ${response.status}`);
         }
  
         const data = await response.json();
- 
-        fixButton.textContent = "✅ Fixed!";
- 
-        // Send the fixed code as a brand new chat message, like the
-        // person pasted the corrected version back in.
-        setTimeout(() => {
-            sendMessage(data.fixed_code, sourceEntry.language);
-        }, 400);
+        entry.reply = data.reply;
  
     } catch (err) {
-        console.error("Fix error:", err);
-        fixButton.disabled = false;
-        fixButton.textContent = "❌ Fix Failed";
-        alert("Could not fix the code: " + err.message);
+        console.error("Explain error:", err);
+        entry.error = err.message;
+    }
+ 
+    saveHistory();
+ 
+    const freshReplyEl = renderExplainReply(entry, newIndex);
+    replyEl.replaceWith(freshReplyEl);
+    scrollToBottom();
+}
+ 
+ 
+// ==========================================
+// FIX BUTTON + EXPLAIN/ASK (delegated, works for history too)
+// ==========================================
+ 
+chatFeed.addEventListener("click", async (event) => {
+ 
+    if (event.target.classList.contains("fix-button")) {
+ 
+        const fixButton = event.target;
+        const issueId = fixButton.dataset.issueId;
+ 
+        const bubble = fixButton.closest(".message-bubble");
+        const historyIndex = Number(bubble.dataset.historyIndex);
+        const sourceEntry = history[historyIndex];
+ 
+        if (!sourceEntry || !sourceEntry.result) {
+            return;
+        }
+ 
+        fixButton.disabled = true;
+        fixButton.textContent = "🔄 Fixing...";
+ 
+        try {
+ 
+            const response = await fetch(`${API_URL}/fix`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    code: sourceEntry.code,
+                    language: sourceEntry.language,
+                    issue_id: issueId,
+                }),
+            });
+ 
+            if (!response.ok) {
+                throw new Error(`Fix failed: ${response.status}`);
+            }
+ 
+            const data = await response.json();
+ 
+            fixButton.textContent = "✅ Fixed!";
+ 
+            // Send the fixed code as a brand new chat message, like the
+            // person pasted the corrected version back in.
+            setTimeout(() => {
+                sendMessage(data.fixed_code, sourceEntry.language);
+            }, 400);
+ 
+        } catch (err) {
+            console.error("Fix error:", err);
+            fixButton.disabled = false;
+            fixButton.textContent = "❌ Fix Failed";
+            alert("Could not fix the code: " + err.message);
+        }
+ 
+        return;
+    }
+ 
+    if (event.target.classList.contains("explain-all-button")) {
+        askAboutEntry(event.target, null);
+        return;
+    }
+ 
+    if (event.target.classList.contains("ask-button")) {
+ 
+        const bubble = event.target.closest(".message-bubble");
+        const input = bubble.querySelector(".ask-input");
+        const question = input.value.trim();
+ 
+        if (!question) {
+            input.focus();
+            return;
+        }
+ 
+        input.value = "";
+        askAboutEntry(event.target, question);
+        return;
+    }
+});
+ 
+chatFeed.addEventListener("keydown", (event) => {
+ 
+    if (event.target.classList.contains("ask-input") && event.key === "Enter") {
+        event.preventDefault();
+        const bubble = event.target.closest(".message-bubble");
+        bubble.querySelector(".ask-button").click();
     }
 });
  

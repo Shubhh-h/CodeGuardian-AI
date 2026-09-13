@@ -1,3 +1,4 @@
+import os
 import re
 
 from fastapi import FastAPI
@@ -22,6 +23,25 @@ app.add_middleware(
 
 
 # ==========================================
+# AI EXPLAINER SETUP
+# ==========================================
+# This calls Anthropic's real Claude API to explain results and answer
+# follow-up questions in plain language. It needs an ANTHROPIC_API_KEY
+# environment variable set on your server (e.g. in Render's dashboard
+# under Environment). If it's missing, the /explain endpoint replies
+# with a friendly message instead of crashing.
+
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
+EXPLAIN_MODEL = "claude-sonnet-5"
+
+try:
+    from anthropic import Anthropic
+    anthropic_client = Anthropic(api_key=ANTHROPIC_API_KEY) if ANTHROPIC_API_KEY else None
+except ImportError:
+    anthropic_client = None
+
+
+# ==========================================
 # REQUEST MODELS
 # ==========================================
 
@@ -34,6 +54,13 @@ class FixRequest(BaseModel):
     code: str
     language: str
     issue_id: str
+
+
+class ExplainRequest(BaseModel):
+    code: str
+    language: str
+    issues: list = []
+    question: str | None = None
 
 
 # ==========================================
@@ -142,12 +169,12 @@ def check_bracket_balance(code, language):
             i += 1
             continue
 
-        if ch == "/" and nxt == "/" and language in ("java", "javascript"):
+        if ch == "/" and nxt == "/" and language in ("java", "javascript", "c", "cpp"):
             in_line_comment = True
             i += 2
             continue
 
-        if ch == "/" and nxt == "*" and language in ("java", "javascript"):
+        if ch == "/" and nxt == "*" and language in ("java", "javascript", "c", "cpp"):
             in_block_comment = True
             i += 2
             continue
@@ -211,7 +238,7 @@ def find_bare_print_arguments(code, print_pattern):
             continue
 
         assigned_pattern = re.compile(
-            rf"\b{re.escape(name)}\s*="
+            rf"\b{re.escape(name)}\b\s*(\[[^\]]*\])?\s*="
         )
 
         if assigned_pattern.search(code):
@@ -691,6 +718,143 @@ def analyze_code(request: CodeRequest):
 
 
     # ======================================
+    # C / C++
+    # ======================================
+
+    elif language in ("c", "cpp", "c++"):
+
+        # BRACKET BALANCE CHECK
+
+        bracket_problem = check_bracket_balance(code, "c")
+
+        if bracket_problem:
+
+            add_issue(
+                issues,
+                "unbalanced_brackets",
+                bracket_problem["message"],
+                "High",
+                "Count your { } ( ) [ ] pairs - one of them is missing "
+                "its partner."
+            )
+
+        # MISSING SEMICOLONS (heuristic - not a real compiler)
+
+        missing_semicolon_lines = find_missing_semicolons(code)
+
+        if missing_semicolon_lines:
+
+            lines_text = ", ".join(str(n) for n in missing_semicolon_lines[:5])
+
+            add_issue(
+                issues,
+                "missing_semicolon",
+                (
+                    f"Line(s) {lines_text} look like they're missing a "
+                    "semicolon (;) at the end."
+                ),
+                "Medium",
+                "C and C++ statements normally need to end with a "
+                "semicolon. (This is a best-guess check, not a real "
+                "compiler, so double-check it yourself too.)",
+            )
+
+        # POSSIBLE MISSING QUOTES
+
+        bare_printf_pattern = r"printf\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)"
+
+        for index, (name, line_number) in enumerate(
+            find_bare_print_arguments(code, bare_printf_pattern)
+        ):
+
+            add_issue(
+                issues,
+                f"missing_quotes_{index}",
+                (
+                    f"Line {line_number}: printf({name}) - '{name}' is "
+                    "never declared anywhere. Did you forget quotes?"
+                ),
+                "Medium",
+                f'If you meant to print the word itself, write: printf("{name}")',
+            )
+
+        # DANGEROUS / UNSAFE FUNCTIONS
+
+        dangerous_functions = {
+            "gets(": (
+                "dangerous_gets",
+                "gets() has no way to limit how much input it reads, so "
+                "it can overflow the buffer it's writing into.",
+                "High",
+                "Use fgets() instead - it lets you set a maximum length.",
+            ),
+            "strcpy(": (
+                "dangerous_strcpy",
+                "strcpy() can overflow the destination if the source "
+                "string is longer than expected.",
+                "High",
+                "Use strncpy() or snprintf() and always check the size.",
+            ),
+            "strcat(": (
+                "dangerous_strcat",
+                "strcat() can overflow the destination the same way "
+                "strcpy() can.",
+                "High",
+                "Use strncat() and check buffer sizes.",
+            ),
+            "sprintf(": (
+                "dangerous_sprintf",
+                "sprintf() doesn't limit how much it writes, which can "
+                "overflow the buffer.",
+                "Medium",
+                "Use snprintf() instead - it takes a size limit.",
+            ),
+            "system(": (
+                "dangerous_system",
+                "system() runs a command through the shell, which is "
+                "risky if any part of the command comes from user input.",
+                "High",
+                "Avoid system() calls, especially with untrusted input.",
+            ),
+        }
+
+        for snippet, (issue_id, message, severity, suggestion) in dangerous_functions.items():
+
+            if snippet in code:
+
+                add_issue(
+                    issues,
+                    issue_id,
+                    message,
+                    severity,
+                    suggestion
+                )
+
+        # HARDCODED PASSWORD
+
+        password_pattern = (
+            r"(password|passwd|pwd)"
+            r"\s*(\[\s*\]\s*)?"
+            r"=\s*\"[^\"]+\""
+        )
+
+        if re.search(
+            password_pattern,
+            code,
+            re.IGNORECASE
+        ):
+
+            add_issue(
+                issues,
+                "hardcoded_password",
+                "Possible hardcoded password or sensitive information.",
+                "High",
+                "Store secrets outside the source code (e.g. environment "
+                "variables or a config file that isn't committed to git)."
+            )
+
+
+    # ======================================
     # RESPONSE
     # ======================================
 
@@ -699,6 +863,84 @@ def analyze_code(request: CodeRequest):
         "code_quality_score": calculate_score(issues),
         "issues_found": len(issues),
         "issues": issues,
+    }
+
+
+# ==========================================
+# EXPLAIN / ASK A QUESTION (real AI, via Claude)
+# ==========================================
+
+@app.post("/explain")
+def explain_code(request: ExplainRequest):
+
+    if not anthropic_client:
+
+        return {
+            "reply": (
+                "The AI explainer isn't set up on this server yet - "
+                "add an ANTHROPIC_API_KEY environment variable and "
+                "install the 'anthropic' package to turn this on."
+            ),
+            "available": False,
+        }
+
+    if request.issues:
+
+        issues_summary = "\n".join(
+            f"- {issue.get('message', '')} (severity: {issue.get('severity', 'unknown')})"
+            for issue in request.issues
+        )
+
+    else:
+
+        issues_summary = "No issues were detected by the automated checks."
+
+    if request.question:
+
+        prompt = (
+            f"A student is looking at this {request.language} code:\n\n"
+            f"{request.code}\n\n"
+            f"An automated checker found:\n{issues_summary}\n\n"
+            f"The student asks: {request.question}\n\n"
+            "Answer clearly and simply, like explaining to someone new "
+            "to programming. Keep it under 150 words unless the "
+            "question genuinely needs more."
+        )
+
+    else:
+
+        prompt = (
+            f"A student is looking at this {request.language} code:\n\n"
+            f"{request.code}\n\n"
+            f"An automated checker found:\n{issues_summary}\n\n"
+            "In plain, simple language, explain what these issues mean "
+            "and why they matter. Keep it under 150 words."
+        )
+
+    try:
+
+        response = anthropic_client.messages.create(
+            model=EXPLAIN_MODEL,
+            max_tokens=500,
+            messages=[{"role": "user", "content": prompt}],
+        )
+
+        reply_text = "".join(
+            block.text
+            for block in response.content
+            if block.type == "text"
+        )
+
+    except Exception as error:
+
+        return {
+            "reply": f"Sorry, the AI explainer ran into a problem: {error}",
+            "available": True,
+        }
+
+    return {
+        "reply": reply_text,
+        "available": True,
     }
 
 

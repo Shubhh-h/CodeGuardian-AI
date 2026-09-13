@@ -1,42 +1,42 @@
 <!DOCTYPE html>
 <html lang="en">
-
+ 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CodeGuardian AI</title>
     <link rel="stylesheet" href="style.css">
 </head>
-
+ 
 <body>
-
+ 
     <!-- Background -->
     <div class="background-glow glow-1"></div>
     <div class="background-glow glow-2"></div>
-
+ 
     <div class="container">
-
+ 
         <!-- HEADER -->
         <header class="header">
-
+ 
             <div class="logo">🛡️</div>
-
+ 
             <div class="header-text">
                 <h1>CodeGuardian <span>AI</span></h1>
                 <p>Paste your code below and chat with CodeGuardian about what it finds.</p>
             </div>
-
+ 
             <button id="clearHistoryButton" class="clear-history-button" title="Clear chat history">
                 Clear chat
             </button>
-
+ 
         </header>
-
+ 
         <!-- CHAT WINDOW -->
         <main class="chat-window">
-
+ 
             <div class="chat-feed" id="chatFeed">
-
+ 
                 <div class="chat-empty" id="chatEmpty">
                     <div class="empty-icon">🛡️</div>
                     <h3>No conversation yet</h3>
@@ -46,55 +46,63 @@
                         and your whole conversation is saved in this browser.
                     </p>
                 </div>
-
+ 
             </div>
-
+ 
             <!-- COMPOSER -->
             <div class="composer">
-
+ 
                 <div class="composer-topbar">
-
+ 
                     <select id="language">
                         <option value="python">🐍 Python</option>
                         <option value="java">☕ Java</option>
                         <option value="javascript">🟨 JavaScript</option>
+                        <option value="c">🔵 C</option>
+                        <option value="cpp">🔷 C++</option>
                     </select>
-
+ 
                     <span class="composer-hint" id="composerHint">
                         Analyzing as Python
                     </span>
-
+ 
+                    <button type="button" id="addFileButton" class="add-file-button">
+                        + Add file
+                    </button>
+ 
                 </div>
-
+ 
+                <div class="queued-files" id="queuedFiles"></div>
+ 
                 <textarea
                     id="codeInput"
                     spellcheck="false"
                     placeholder="# Paste your code here...
-
+ 
 Example:
-
+ 
 password = '123456'
-
+ 
 print(password)
-
+ 
 eval('2 + 2')"
                 ></textarea>
-
+ 
                 <div class="composer-footer">
-
-                    <span class="composer-note">🔒 Nothing leaves your browser except the code you send to analyze</span>
-
+ 
+                    <span class="composer-note">🔒 Only the code you send leaves your browser · queue several files before hitting Send</span>
+ 
                     <button id="analyzeButton">
                         Send
                         <span class="button-arrow">➜</span>
                     </button>
-
+ 
                 </div>
-
+ 
             </div>
-
+ 
         </main>
-
+ 
         <!-- FOOTER -->
         <footer>
             <p>
@@ -103,9 +111,9 @@ eval('2 + 2')"
                 Secure Code Analysis
             </p>
         </footer>
-
+ 
     </div>
-
+ 
     <!-- Template for a "user" message bubble -->
     <template id="userMessageTemplate">
         <div class="message message-user">
@@ -119,7 +127,7 @@ eval('2 + 2')"
             </div>
         </div>
     </template>
-
+ 
     <!-- Template for a "bot" message bubble -->
     <template id="botMessageTemplate">
         <div class="message message-bot">
@@ -132,9 +140,10 @@ eval('2 + 2')"
             </div>
         </div>
     </template>
-
+ 
     <script src="script.js"></script>
-
+ 
 </body>
-
+ 
 </html>
+ 
