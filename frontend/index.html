@@ -14,46 +14,134 @@
     <div class="background-glow glow-1"></div>
     <div class="background-glow glow-2"></div>
  
-    <div class="container">
- 
-        <!-- HEADER -->
-        <header class="header">
- 
-            <div class="logo">🛡️</div>
- 
-            <div class="header-text">
+    <!-- LOGIN PAGE -->
+    <div id="loginPage" class="login-page">
+        <div class="login-container">
+            <div class="login-card">
+                <div class="login-logo">🔐</div>
                 <h1>CodeGuardian <span>AI</span></h1>
-                <p>Paste your code below and chat with CodeGuardian about what it finds.</p>
+                <p class="login-subtitle">Secure Code Analysis Platform</p>
+                
+                <form id="loginForm" class="login-form">
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input 
+                            type="email" 
+                            id="email" 
+                            name="email" 
+                            placeholder="your@email.com" 
+                            required
+                        >
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input 
+                            type="password" 
+                            id="password" 
+                            name="password" 
+                            placeholder="••••••••" 
+                            required
+                        >
+                    </div>
+                    
+                    <button type="submit" class="login-button">
+                        Sign In
+                        <span class="button-arrow">➜</span>
+                    </button>
+                    
+                    <div class="login-divider">or</div>
+                    
+                    <button type="button" class="signup-button" id="signupToggle">
+                        Create New Account
+                    </button>
+                </form>
+                
+                <form id="signupForm" class="login-form hidden">
+                    <div class="form-group">
+                        <label for="fullname">Full Name</label>
+                        <input 
+                            type="text" 
+                            id="fullname" 
+                            name="fullname" 
+                            placeholder="John Doe" 
+                            required
+                        >
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="signup-email">Email</label>
+                        <input 
+                            type="email" 
+                            id="signup-email" 
+                            name="email" 
+                            placeholder="your@email.com" 
+                            required
+                        >
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="signup-password">Password</label>
+                        <input 
+                            type="password" 
+                            id="signup-password" 
+                            name="password" 
+                            placeholder="••••••••" 
+                            required
+                        >
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="confirm-password">Confirm Password</label>
+                        <input 
+                            type="password" 
+                            id="confirm-password" 
+                            name="confirm-password" 
+                            placeholder="••••••••" 
+                            required
+                        >
+                    </div>
+                    
+                    <button type="submit" class="login-button">
+                        Create Account
+                        <span class="button-arrow">➜</span>
+                    </button>
+                    
+                    <button type="button" class="back-to-login" id="backToLogin">
+                        Back to Sign In
+                    </button>
+                </form>
+                
+                <p class="login-footer">🔒 Your code is never stored on our servers</p>
             </div>
+        </div>
+    </div>
  
-            <button id="clearHistoryButton" class="clear-history-button" title="Clear chat history">
-                Clear chat
-            </button>
- 
-        </header>
- 
-        <!-- CHAT WINDOW -->
-        <main class="chat-window">
- 
-            <div class="chat-feed" id="chatFeed">
- 
-                <div class="chat-empty" id="chatEmpty">
-                    <div class="empty-icon">🛡️</div>
-                    <h3>No conversation yet</h3>
-                    <p>
-                        Paste some code below, pick a language, and hit
-                        <strong>Send</strong>. CodeGuardian will reply right here,
-                        and your whole conversation is saved in this browser.
-                    </p>
+    <!-- MAIN APPLICATION -->
+    <div id="mainApp" class="main-app hidden">
+        <div class="container">
+     
+            <!-- HEADER -->
+            <header class="header">
+     
+                <div class="logo">🔐</div>
+     
+                <div class="header-text">
+                    <h1>CodeGuardian <span>AI</span></h1>
+                    <p>Secure code analysis with AI-powered insights.</p>
                 </div>
- 
-            </div>
- 
-            <!-- COMPOSER -->
-            <div class="composer">
- 
+     
+                <button id="logoutButton" class="logout-button" title="Sign out">
+                    Sign Out
+                </button>
+     
+            </header>
+
+            <!-- COMPOSER (MOVED TO TOP) -->
+            <div class="composer-section">
+     
                 <div class="composer-topbar">
- 
+     
                     <select id="language">
                         <option value="python">🐍 Python</option>
                         <option value="java">☕ Java</option>
@@ -61,19 +149,19 @@
                         <option value="c">🔵 C</option>
                         <option value="cpp">🔷 C++</option>
                     </select>
- 
+     
                     <span class="composer-hint" id="composerHint">
                         Analyzing as Python
                     </span>
- 
+     
                     <button type="button" id="addFileButton" class="add-file-button">
                         + Add file
                     </button>
- 
+     
                 </div>
- 
+     
                 <div class="queued-files" id="queuedFiles"></div>
- 
+     
                 <textarea
                     id="codeInput"
                     spellcheck="false"
@@ -87,31 +175,49 @@ print(password)
  
 eval('2 + 2')"
                 ></textarea>
- 
+     
                 <div class="composer-footer">
- 
+     
                     <span class="composer-note">🔒 Only the code you send leaves your browser · queue several files before hitting Send</span>
- 
+     
                     <button id="analyzeButton">
                         Send
                         <span class="button-arrow">➜</span>
                     </button>
- 
+     
                 </div>
- 
+     
             </div>
- 
-        </main>
- 
-        <!-- FOOTER -->
-        <footer>
-            <p>
-                🛡️ CodeGuardian AI
-                <span>•</span>
-                Secure Code Analysis
-            </p>
-        </footer>
- 
+     
+            <!-- CHAT WINDOW -->
+            <main class="chat-window">
+     
+                <div class="chat-feed" id="chatFeed">
+     
+                    <div class="chat-empty" id="chatEmpty">
+                        <div class="empty-icon">🔐</div>
+                        <h3>No conversation yet</h3>
+                        <p>
+                            Paste some code above, pick a language, and hit
+                            <strong>Send</strong>. CodeGuardian will analyze it
+                            right here, and your whole conversation is saved in this browser.
+                        </p>
+                    </div>
+     
+                </div>
+     
+            </main>
+     
+            <!-- FOOTER -->
+            <footer>
+                <p>
+                    🔐 CodeGuardian AI
+                    <span>•</span>
+                    Secure Code Analysis
+                </p>
+            </footer>
+     
+        </div>
     </div>
  
     <!-- Template for a "user" message bubble -->
@@ -131,7 +237,7 @@ eval('2 + 2')"
     <!-- Template for a "bot" message bubble -->
     <template id="botMessageTemplate">
         <div class="message message-bot">
-            <div class="message-avatar">🛡️</div>
+            <div class="message-avatar">🔐</div>
             <div class="message-bubble">
                 <div class="message-meta">
                     <span class="message-status"></span>
@@ -146,4 +252,3 @@ eval('2 + 2')"
 </body>
  
 </html>
- 
