@@ -9,6 +9,8 @@ const signupForm = document.getElementById("signupForm");
 const signupToggle = document.getElementById("signupToggle");
 const backToLogin = document.getElementById("backToLogin");
 const logoutButton = document.getElementById("logoutButton");
+const guestLoginButton = document.getElementById("guestLoginButton");
+const headerSubtitle = document.getElementById("headerSubtitle");
 
 const analyzeButton = document.getElementById("analyzeButton");
 const codeInput = document.getElementById("codeInput");
@@ -31,6 +33,7 @@ const API_URL = window.location.hostname === "localhost" || window.location.host
   : "https://codeguardian-ai-backend-c1nz.onrender.com";
 const AUTH_KEY = "codeguardian_auth_v1";
 const HISTORY_KEY = "codeguardian_history_v1";
+const GUEST_KEY = "codeguardian_guest_v1";
 const MAX_HISTORY_ENTRIES = 50;
 
 const LANGUAGE_LABELS = {
@@ -52,17 +55,25 @@ let queuedFiles = [];
 // AUTH FUNCTIONS
 // ==========================================
 
+function isGuestSession() {
+  return sessionStorage.getItem(GUEST_KEY) === "1";
+}
+
+function activeStorage() {
+  return isGuestSession() ? sessionStorage : localStorage;
+}
+
 function checkAuth() {
-  const auth = localStorage.getItem(AUTH_KEY);
+  const auth = activeStorage().getItem(AUTH_KEY);
   return auth ? JSON.parse(auth) : null;
 }
 
 function saveAuth(user) {
-  localStorage.setItem(AUTH_KEY, JSON.stringify(user));
+  activeStorage().setItem(AUTH_KEY, JSON.stringify(user));
 }
 
 function clearAuth() {
-  localStorage.removeItem(AUTH_KEY);
+  activeStorage().removeItem(AUTH_KEY);
 }
 
 function showLogin() {
@@ -75,6 +86,9 @@ function showLogin() {
 function showApp() {
   loginPage.classList.add("hidden");
   mainApp.classList.remove("hidden");
+  headerSubtitle.textContent = isGuestSession()
+    ? "Guest session — nothing is saved after this tab closes."
+    : "Secure code analysis with AI-powered insights.";
 }
 
 // ==========================================
@@ -95,6 +109,16 @@ signupToggle.addEventListener("click", function(e) {
   e.preventDefault();
   loginForm.classList.add("hidden");
   signupForm.classList.remove("hidden");
+});
+
+guestLoginButton.addEventListener("click", function() {
+  sessionStorage.setItem(GUEST_KEY, "1");
+  sessionStorage.removeItem(HISTORY_KEY);
+  const guestUser = { email: "guest", id: "guest-" + Date.now(), guest: true };
+  saveAuth(guestUser);
+  history = [];
+  renderFullHistory();
+  showApp();
 });
 
 backToLogin.addEventListener("click", function(e) {
@@ -123,7 +147,15 @@ signupForm.addEventListener("submit", function(e) {
 
 logoutButton.addEventListener("click", function() {
   if (confirm("Sign out of CodeGuardian?")) {
-    clearAuth();
+    if (isGuestSession()) {
+      sessionStorage.removeItem(AUTH_KEY);
+      sessionStorage.removeItem(HISTORY_KEY);
+      sessionStorage.removeItem(GUEST_KEY);
+      history = [];
+      renderFullHistory();
+    } else {
+      clearAuth();
+    }
     showLogin();
   }
 });
@@ -144,7 +176,7 @@ if (!checkAuth()) {
 
 function loadHistory() {
   try {
-    const raw = localStorage.getItem(HISTORY_KEY);
+    const raw = activeStorage().getItem(HISTORY_KEY);
     return raw ? JSON.parse(raw) : [];
   } catch (err) {
     console.error("Could not read history:", err);
@@ -155,7 +187,7 @@ function loadHistory() {
 function saveHistory() {
   try {
     const trimmed = history.slice(-MAX_HISTORY_ENTRIES);
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed));
+    activeStorage().setItem(HISTORY_KEY, JSON.stringify(trimmed));
   } catch (err) {
     console.error("Could not save history:", err);
   }
@@ -255,6 +287,35 @@ function buildResultBody(result) {
   html += buildExplainBox();
 
   return html;
+}
+
+function appendAiReply(bubble, replyText, question) {
+  const bodyEl = bubble.querySelector(".message-body");
+  let repliesContainer = bodyEl.querySelector(".ai-replies");
+
+  if (!repliesContainer) {
+    repliesContainer = document.createElement("div");
+    repliesContainer.className = "ai-replies";
+    const explainBox = bodyEl.querySelector(".explain-box");
+    if (explainBox) {
+      bodyEl.insertBefore(repliesContainer, explainBox);
+    } else {
+      bodyEl.appendChild(repliesContainer);
+    }
+  }
+
+  const replyEl = document.createElement("div");
+  replyEl.className = "ai-reply";
+
+  let html = "";
+  if (question) {
+    html += '<p class="ai-reply-question">🙋 ' + escapeHtml(question) + '</p>';
+  }
+  html += '<p class="ai-reply-text">🤖 ' + escapeHtml(replyText).replace(/\n/g, "<br>") + '</p>';
+
+  replyEl.innerHTML = html;
+  repliesContainer.appendChild(replyEl);
+  scrollToBottom();
 }
 
 function statusFromResult(result) {
@@ -483,27 +544,93 @@ chatFeed.addEventListener("click", async function(event) {
   }
 
   if (event.target.classList.contains("explain-all-button")) {
-    const bubble = event.target.closest(".message-bubble");
+    const button = event.target;
+    const bubble = button.closest(".message-bubble");
     const historyIndex = Number(bubble.dataset.historyIndex);
     const sourceEntry = history[historyIndex];
 
-    if (sourceEntry && sourceEntry.result) {
-      console.log("Explain clicked for index:", historyIndex);
+    if (!sourceEntry || !sourceEntry.result) {
+      return;
+    }
+
+    const originalLabel = button.textContent;
+    button.disabled = true;
+    button.textContent = "💬 Thinking...";
+
+    try {
+      const response = await fetch(API_URL + "/explain", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: sourceEntry.code,
+          language: sourceEntry.language,
+          issues: sourceEntry.result.issues || [],
+          question: "Explain what these issues mean and how to fix them, in plain language."
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error("Explain failed: " + response.status);
+      }
+
+      const data = await response.json();
+      appendAiReply(bubble, data.reply || "No explanation available.");
+    } catch (err) {
+      console.error("Explain error:", err);
+      appendAiReply(bubble, "Couldn't reach the AI explainer: " + err.message);
+    } finally {
+      button.disabled = false;
+      button.textContent = originalLabel;
     }
   }
 
   if (event.target.classList.contains("ask-button")) {
-    const bubble = event.target.closest(".message-bubble");
+    const button = event.target;
+    const bubble = button.closest(".message-bubble");
     const input = bubble.querySelector(".ask-input");
     const question = input.value.trim();
+    const historyIndex = Number(bubble.dataset.historyIndex);
+    const sourceEntry = history[historyIndex];
 
     if (!question) {
       input.focus();
       return;
     }
 
+    if (!sourceEntry) {
+      return;
+    }
+
     input.value = "";
-    console.log("Ask question:", question);
+    button.disabled = true;
+    const originalLabel = button.textContent;
+    button.textContent = "…";
+
+    try {
+      const response = await fetch(API_URL + "/explain", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: sourceEntry.code,
+          language: sourceEntry.language,
+          issues: (sourceEntry.result && sourceEntry.result.issues) || [],
+          question: question
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error("Ask failed: " + response.status);
+      }
+
+      const data = await response.json();
+      appendAiReply(bubble, data.reply || "No answer available.", question);
+    } catch (err) {
+      console.error("Ask error:", err);
+      appendAiReply(bubble, "Couldn't reach the AI: " + err.message, question);
+    } finally {
+      button.disabled = false;
+      button.textContent = originalLabel;
+    }
   }
 });
 

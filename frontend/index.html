@@ -55,6 +55,11 @@
                     <button type="button" class="signup-button" id="signupToggle">
                         Create New Account
                     </button>
+
+                    <button type="button" class="guest-button" id="guestLoginButton">
+                        👤 Continue as Guest
+                    </button>
+                    <p class="guest-note">Guest sessions aren't saved after you close the tab.</p>
                 </form>
                 
                 <form id="signupForm" class="login-form hidden">
@@ -128,7 +133,7 @@
      
                 <div class="header-text">
                     <h1>CodeGuardian <span>AI</span></h1>
-                    <p>Secure code analysis with AI-powered insights.</p>
+                    <p id="headerSubtitle">Secure code analysis with AI-powered insights.</p>
                 </div>
      
                 <button id="logoutButton" class="logout-button" title="Sign out">
@@ -137,7 +142,26 @@
      
             </header>
 
-            <!-- COMPOSER (MOVED TO TOP) -->
+            <!-- CHAT WINDOW -->
+            <main class="chat-window">
+     
+                <div class="chat-feed" id="chatFeed">
+     
+                    <div class="chat-empty" id="chatEmpty">
+                        <div class="empty-icon">🔐</div>
+                        <h3>No conversation yet</h3>
+                        <p>
+                            Paste some code below, pick a language, and hit
+                            <strong>Send</strong>. CodeGuardian will analyze it
+                            right here, and your whole conversation is saved in this browser.
+                        </p>
+                    </div>
+     
+                </div>
+     
+            </main>
+
+            <!-- COMPOSER (NOW AT THE BOTTOM, LIKE A CHAT INPUT) -->
             <div class="composer-section">
      
                 <div class="composer-topbar">
@@ -188,25 +212,6 @@ eval('2 + 2')"
                 </div>
      
             </div>
-     
-            <!-- CHAT WINDOW -->
-            <main class="chat-window">
-     
-                <div class="chat-feed" id="chatFeed">
-     
-                    <div class="chat-empty" id="chatEmpty">
-                        <div class="empty-icon">🔐</div>
-                        <h3>No conversation yet</h3>
-                        <p>
-                            Paste some code above, pick a language, and hit
-                            <strong>Send</strong>. CodeGuardian will analyze it
-                            right here, and your whole conversation is saved in this browser.
-                        </p>
-                    </div>
-     
-                </div>
-     
-            </main>
      
             <!-- FOOTER -->
             <footer>
