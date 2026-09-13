@@ -3,11 +3,8 @@
 
 <head>
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>CodeGuardian AI</title>
-
     <link rel="stylesheet" href="style.css">
 </head>
 
@@ -17,95 +14,62 @@
     <div class="background-glow glow-1"></div>
     <div class="background-glow glow-2"></div>
 
-
     <div class="container">
 
         <!-- HEADER -->
-
         <header class="header">
 
-            <div class="logo">
-                🛡️
-            </div>
+            <div class="logo">🛡️</div>
 
-            <div>
+            <div class="header-text">
                 <h1>CodeGuardian <span>AI</span></h1>
-
-                <p>
-                    AI-powered code review and security analysis
-                </p>
+                <p>Paste your code below and chat with CodeGuardian about what it finds.</p>
             </div>
+
+            <button id="clearHistoryButton" class="clear-history-button" title="Clear chat history">
+                Clear chat
+            </button>
 
         </header>
 
+        <!-- CHAT WINDOW -->
+        <main class="chat-window">
 
-        <!-- MAIN APP -->
+            <div class="chat-feed" id="chatFeed">
 
-        <main id="appMain">
+                <div class="chat-empty" id="chatEmpty">
+                    <div class="empty-icon">🛡️</div>
+                    <h3>No conversation yet</h3>
+                    <p>
+                        Paste some code below, pick a language, and hit
+                        <strong>Send</strong>. CodeGuardian will reply right here,
+                        and your whole conversation is saved in this browser.
+                    </p>
+                </div>
 
+            </div>
 
-            <!-- CODE EDITOR -->
+            <!-- COMPOSER -->
+            <div class="composer">
 
-            <section class="editor-section">
-
-                <div class="section-header">
-
-                    <div>
-
-                        <span class="section-label">
-                            CODE ANALYSIS
-                        </span>
-
-                        <h2>Your Code</h2>
-
-                    </div>
-
+                <div class="composer-topbar">
 
                     <select id="language">
-
-                        <option value="python">
-                            🐍 Python
-                        </option>
-
-                        <option value="java">
-                            ☕ Java
-                        </option>
-
-                        <option value="javascript">
-                            🟨 JavaScript
-                        </option>
-
+                        <option value="python">🐍 Python</option>
+                        <option value="java">☕ Java</option>
+                        <option value="javascript">🟨 JavaScript</option>
                     </select>
+
+                    <span class="composer-hint" id="composerHint">
+                        Analyzing as Python
+                    </span>
 
                 </div>
 
-
-                <!-- CODE EDITOR -->
-
-                <div class="editor-wrapper">
-
-                    <div class="editor-topbar">
-
-                        <div class="editor-dots">
-
-                            <span></span>
-                            <span></span>
-                            <span></span>
-
-                        </div>
-
-
-                        <span id="languageLabel">
-                            Python
-                        </span>
-
-                    </div>
-
-
-                    <textarea
-                        id="codeInput"
-                        spellcheck="false"
-                        placeholder="# Paste your code here...
+                <textarea
+                    id="codeInput"
+                    spellcheck="false"
+                    placeholder="# Paste your code here...
 
 Example:
 
@@ -114,133 +78,60 @@ password = '123456'
 print(password)
 
 eval('2 + 2')"
-                    ></textarea>
+                ></textarea>
+
+                <div class="composer-footer">
+
+                    <span class="composer-note">🔒 Nothing leaves your browser except the code you send to analyze</span>
+
+                    <button id="analyzeButton">
+                        Send
+                        <span class="button-arrow">➜</span>
+                    </button>
 
                 </div>
 
-
-                <!-- ANALYZE BUTTON -->
-
-                <button id="analyzeButton">
-
-                    <span class="button-icon">
-                        🤖
-                    </span>
-
-                    Analyze Code
-
-                    <span class="button-arrow">
-                        →
-                    </span>
-
-                </button>
-
-
-                <!-- EDITOR FOOTER -->
-
-                <div class="editor-footer">
-
-                    <span>
-                        🔒 Secure analysis
-                    </span>
-
-                    <span>
-                        ⚡ Instant results
-                    </span>
-
-                </div>
-
-            </section>
-
-
-            <!-- DRAGGABLE DIVIDER -->
-
-            <div
-                class="resize-divider"
-                id="resizeDivider"
-                aria-label="Resize panels"
-                role="separator"
-            ></div>
-
-
-            <!-- RESULTS -->
-
-            <section class="results-section">
-
-                <div class="section-header">
-
-                    <div>
-
-                        <span class="section-label">
-                            SECURITY REPORT
-                        </span>
-
-                        <h2>Analysis Results</h2>
-
-                    </div>
-
-
-                    <div
-                        class="status-badge"
-                        id="statusBadge"
-                    >
-
-                        ● Ready
-
-                    </div>
-
-                </div>
-
-
-                <!-- RESULTS -->
-
-                <div
-                    id="results"
-                    class="results-container"
-                >
-
-                    <div class="empty-state">
-
-                        <div class="empty-icon">
-                            🛡️
-                        </div>
-
-                        <h3>
-                            Ready to analyze
-                        </h3>
-
-                        <p>
-                            Paste your code and click
-                            <strong>Analyze Code</strong>
-                            to detect potential security and
-                            quality issues.
-                        </p>
-
-                    </div>
-
-                </div>
-
-            </section>
-
+            </div>
 
         </main>
 
-
         <!-- FOOTER -->
-
         <footer>
-
             <p>
                 🛡️ CodeGuardian AI
                 <span>•</span>
                 Secure Code Analysis
             </p>
-
         </footer>
-
 
     </div>
 
+    <!-- Template for a "user" message bubble -->
+    <template id="userMessageTemplate">
+        <div class="message message-user">
+            <div class="message-avatar">🧑‍💻</div>
+            <div class="message-bubble">
+                <div class="message-meta">
+                    <span class="message-lang"></span>
+                    <span class="message-time"></span>
+                </div>
+                <pre class="message-code"></pre>
+            </div>
+        </div>
+    </template>
+
+    <!-- Template for a "bot" message bubble -->
+    <template id="botMessageTemplate">
+        <div class="message message-bot">
+            <div class="message-avatar">🛡️</div>
+            <div class="message-bubble">
+                <div class="message-meta">
+                    <span class="message-status"></span>
+                </div>
+                <div class="message-body"></div>
+            </div>
+        </div>
+    </template>
 
     <script src="script.js"></script>
 

@@ -1,18 +1,18 @@
 /* =========================================
    GLOBAL RESET
 ========================================= */
-
+ 
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
 }
-
-
+ 
+ 
 /* =========================================
    BODY
 ========================================= */
-
+ 
 body {
     font-family: Arial, sans-serif;
     background: #020617;
@@ -20,984 +20,553 @@ body {
     min-height: 100vh;
     overflow-x: hidden;
 }
-
-
+ 
+ 
 /* =========================================
    BACKGROUND GLOW
 ========================================= */
-
+ 
 .background-glow {
     position: fixed;
-
     width: 500px;
     height: 500px;
-
     border-radius: 50%;
-
     filter: blur(120px);
-
     opacity: 0.15;
-
     z-index: -1;
-
     pointer-events: none;
 }
-
-
+ 
 .glow-1 {
     top: -200px;
     left: -150px;
-
     background: #2563eb;
 }
-
-
+ 
 .glow-2 {
     bottom: -200px;
     right: -150px;
-
     background: #7c3aed;
 }
-
-
+ 
+ 
 /* =========================================
    MAIN CONTAINER
 ========================================= */
-
+ 
 .container {
     width: 92%;
-    max-width: 1500px;
-
+    max-width: 900px;
     margin: auto;
-
     padding: 35px 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
 }
-
-
+ 
+ 
 /* =========================================
    HEADER
 ========================================= */
-
+ 
 .header {
     display: flex;
-
     align-items: center;
-
     gap: 18px;
-
-    margin-bottom: 40px;
+    margin-bottom: 25px;
 }
-
-
+ 
 .logo {
     width: 58px;
     height: 58px;
-
     display: flex;
-
     align-items: center;
     justify-content: center;
-
     font-size: 30px;
-
     border-radius: 16px;
-
-    background:
-        rgba(37, 99, 235, 0.18);
-
-    border:
-        1px solid
-        rgba(96, 165, 250, 0.25);
-
-    box-shadow:
-        0 0 25px
-        rgba(37, 99, 235, 0.25);
+    background: rgba(37, 99, 235, 0.18);
+    border: 1px solid rgba(96, 165, 250, 0.25);
+    box-shadow: 0 0 25px rgba(37, 99, 235, 0.25);
+    flex-shrink: 0;
 }
-
-
+ 
+.header-text {
+    flex: 1;
+    min-width: 0;
+}
+ 
 .header h1 {
-    font-size: 32px;
-
+    font-size: 28px;
     letter-spacing: -0.5px;
 }
-
-
+ 
 .header h1 span {
     color: #60a5fa;
 }
-
-
+ 
 .header p {
     margin-top: 6px;
-
     color: #94a3b8;
-
-    font-size: 15px;
+    font-size: 14px;
 }
-
-
-/* =========================================
-   MAIN LAYOUT
-========================================= */
-
-main {
-    display: grid;
-
-    grid-template-columns:
-        minmax(350px, 1fr)
-        10px
-        minmax(350px, 1fr);
-
-    gap: 0;
-
-    align-items: stretch;
-}
-
-
-/* =========================================
-   SECTIONS
-========================================= */
-
-.editor-section,
-.results-section {
-    min-width: 0;
-
-    background:
-        rgba(15, 23, 42, 0.85);
-
-    border:
-        1px solid
-        rgba(148, 163, 184, 0.12);
-
-    border-radius: 20px;
-
-    padding: 25px;
-
-    backdrop-filter:
-        blur(18px);
-
-    box-shadow:
-        0 15px 45px
-        rgba(0, 0, 0, 0.28);
-}
-
-
-/* =========================================
-   DRAGGABLE DIVIDER
-========================================= */
-
-.resize-divider {
-    width: 10px;
-
-    cursor: col-resize;
-
-    position: relative;
-
-    user-select: none;
-}
-
-
-.resize-divider::before {
-    content: "";
-
-    position: absolute;
-
-    top: 20px;
-    bottom: 20px;
-
-    left: 4px;
-
-    width: 2px;
-
-    border-radius: 20px;
-
-    background:
-        rgba(148, 163, 184, 0.28);
-
-    transition:
-        background 0.2s ease,
-        width 0.2s ease;
-}
-
-
-.resize-divider:hover::before,
-.resize-divider.active::before {
-    left: 2px;
-
-    width: 6px;
-
-    background:
-        #60a5fa;
-
-    box-shadow:
-        0 0 15px
-        rgba(96, 165, 250, 0.6);
-}
-
-
-/* =========================================
-   SECTION HEADER
-========================================= */
-
-.section-header {
-    display: flex;
-
-    align-items: center;
-
-    justify-content: space-between;
-
-    gap: 20px;
-
-    margin-bottom: 20px;
-}
-
-
-.section-label {
-    display: inline-block;
-
-    font-size: 11px;
-
-    font-weight: bold;
-
-    letter-spacing: 1.5px;
-
-    color: #60a5fa;
-
-    margin-bottom: 7px;
-}
-
-
-.section-header h2 {
-    font-size: 24px;
-
-    color: #f8fafc;
-}
-
-
-/* =========================================
-   LANGUAGE SELECT
-========================================= */
-
-#language {
-    background: #0f172a;
-
-    color: #e2e8f0;
-
-    border:
-        1px solid
-        rgba(148, 163, 184, 0.25);
-
+ 
+.clear-history-button {
+    flex-shrink: 0;
+    background: rgba(148, 163, 184, 0.08);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    color: #94a3b8;
     border-radius: 10px;
-
-    padding: 10px 14px;
-
-    outline: none;
-
-    cursor: pointer;
-
-    font-size: 14px;
-}
-
-
-#language:hover {
-    border-color:
-        rgba(96, 165, 250, 0.7);
-}
-
-
-/* =========================================
-   EDITOR WRAPPER
-========================================= */
-
-.editor-wrapper {
-    width: 100%;
-
-    min-height: 250px;
-
-    border-radius: 14px;
-
-    border:
-        1px solid
-        rgba(148, 163, 184, 0.18);
-
-    background: #020617;
-
-    overflow: auto;
-
-    resize: vertical;
-
-    max-width: 100%;
-}
-
-
-/* =========================================
-   EDITOR TOP BAR
-========================================= */
-
-.editor-topbar {
-    height: 45px;
-
-    display: flex;
-
-    align-items: center;
-
-    gap: 14px;
-
-    padding: 0 16px;
-
-    background: #0f172a;
-
-    border-bottom:
-        1px solid
-        rgba(148, 163, 184, 0.12);
-}
-
-
-.editor-dots {
-    display: flex;
-
-    gap: 7px;
-}
-
-
-.editor-dots span {
-    width: 10px;
-    height: 10px;
-
-    border-radius: 50%;
-
-    background: #475569;
-}
-
-
-.editor-dots span:nth-child(1) {
-    background: #ef4444;
-}
-
-
-.editor-dots span:nth-child(2) {
-    background: #f59e0b;
-}
-
-
-.editor-dots span:nth-child(3) {
-    background: #22c55e;
-}
-
-
-#languageLabel {
-    margin-left: auto;
-
+    padding: 9px 14px;
     font-size: 13px;
-
-    color: #94a3b8;
-}
-
-
-/* =========================================
-   CODE TEXTAREA
-========================================= */
-
-#codeInput {
-    display: block;
-
-    width: 100%;
-
-    height: 430px;
-
-    min-height: 200px;
-
-    padding: 18px;
-
-    border: none;
-
-    outline: none;
-
-    resize: none;
-
-    background: #020617;
-
-    color: #e2e8f0;
-
-    font-family:
-        "Courier New",
-        Consolas,
-        monospace;
-
-    font-size: 14px;
-
-    line-height: 1.65;
-
-    overflow: auto;
-}
-
-
-#codeInput::placeholder {
-    color: #64748b;
-}
-
-
-/* =========================================
-   ANALYZE BUTTON
-========================================= */
-
-#analyzeButton {
-    width: 100%;
-
-    margin-top: 20px;
-
-    padding: 15px 20px;
-
-    border: none;
-
-    border-radius: 12px;
-
     cursor: pointer;
-
-    background:
-        linear-gradient(
-            135deg,
-            #2563eb,
-            #4f46e5
-        );
-
-    color: white;
-
-    font-size: 16px;
-
-    font-weight: bold;
-
-    transition:
-        transform 0.2s ease,
-        box-shadow 0.2s ease,
-        opacity 0.2s ease;
+    transition: 0.2s ease;
 }
-
-
-#analyzeButton:hover {
-    transform:
-        translateY(-2px);
-
-    box-shadow:
-        0 10px 25px
-        rgba(37, 99, 235, 0.35);
-}
-
-
-#analyzeButton:disabled {
-    cursor: not-allowed;
-
-    opacity: 0.7;
-
-    transform: none;
-}
-
-
-.button-icon {
-    margin-right: 8px;
-}
-
-
-.button-arrow {
-    margin-left: 8px;
-}
-
-
-/* =========================================
-   EDITOR FOOTER
-========================================= */
-
-.editor-footer {
-    display: flex;
-
-    justify-content: space-between;
-
-    gap: 15px;
-
-    margin-top: 15px;
-
-    color: #94a3b8;
-
-    font-size: 13px;
-}
-
-
-/* =========================================
-   STATUS BADGE
-========================================= */
-
-.status-badge {
-    padding: 7px 12px;
-
-    border-radius: 20px;
-
-    background:
-        rgba(34, 197, 94, 0.12);
-
-    border:
-        1px solid
-        rgba(34, 197, 94, 0.25);
-
-    color: #4ade80;
-
-    font-size: 12px;
-
-    font-weight: bold;
-
-    white-space: nowrap;
-}
-
-
-.status-badge.scanning {
-    color: #60a5fa;
-
-    background:
-        rgba(37, 99, 235, 0.12);
-
-    border-color:
-        rgba(96, 165, 250, 0.3);
-}
-
-
-.status-badge.warning {
-    color: #fbbf24;
-
-    background:
-        rgba(245, 158, 11, 0.1);
-
-    border-color:
-        rgba(245, 158, 11, 0.25);
-}
-
-
-.status-badge.danger {
+ 
+.clear-history-button:hover {
     color: #f87171;
-
-    background:
-        rgba(239, 68, 68, 0.1);
-
-    border-color:
-        rgba(239, 68, 68, 0.25);
+    border-color: rgba(239, 68, 68, 0.3);
+    background: rgba(239, 68, 68, 0.08);
 }
-
-
-.status-badge.secure {
-    color: #4ade80;
-
-    background:
-        rgba(34, 197, 94, 0.12);
-
-    border-color:
-        rgba(34, 197, 94, 0.3);
-}
-
-
+ 
+ 
 /* =========================================
-   RESULTS CONTAINER
+   CHAT WINDOW
 ========================================= */
-
-.results-container {
-    min-height: 500px;
-
-    border-radius: 14px;
-
-    background: #020617;
-
-    border:
-        1px solid
-        rgba(148, 163, 184, 0.12);
-
+ 
+.chat-window {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    border-radius: 20px;
+    backdrop-filter: blur(18px);
+    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+}
+ 
+ 
+/* =========================================
+   CHAT FEED
+========================================= */
+ 
+.chat-feed {
+    flex: 1;
+    overflow-y: auto;
+    padding: 25px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-height: 320px;
+    max-height: 60vh;
+}
+ 
+.chat-empty {
+    margin: auto;
+    text-align: center;
     padding: 20px;
-
+    max-width: 360px;
+}
+ 
+.chat-empty .empty-icon {
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    border-radius: 18px;
+    margin: 0 auto 16px;
+    background: rgba(37, 99, 235, 0.1);
+    border: 1px solid rgba(96, 165, 250, 0.18);
+}
+ 
+.chat-empty h3 {
+    margin-bottom: 8px;
+    font-size: 17px;
+}
+ 
+.chat-empty p {
+    color: #94a3b8;
+    line-height: 1.6;
+    font-size: 14px;
+}
+ 
+ 
+/* =========================================
+   MESSAGES
+========================================= */
+ 
+.message {
+    display: flex;
+    gap: 12px;
+    max-width: 85%;
+}
+ 
+.message-avatar {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    background: rgba(148, 163, 184, 0.1);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+}
+ 
+.message-bubble {
+    min-width: 0;
+    border-radius: 14px;
+    padding: 14px 16px;
+}
+ 
+.message-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: #94a3b8;
+}
+ 
+/* USER MESSAGE (right side) */
+ 
+.message-user {
+    align-self: flex-end;
+    flex-direction: row-reverse;
+}
+ 
+.message-user .message-bubble {
+    background: rgba(37, 99, 235, 0.14);
+    border: 1px solid rgba(96, 165, 250, 0.22);
+}
+ 
+.message-code {
+    font-family: "Courier New", Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #e2e8f0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 260px;
     overflow: auto;
 }
-
-
+ 
+/* BOT MESSAGE (left side) */
+ 
+.message-bot {
+    align-self: flex-start;
+}
+ 
+.message-bot .message-avatar {
+    background: rgba(124, 58, 237, 0.14);
+    border-color: rgba(167, 139, 250, 0.25);
+}
+ 
+.message-bot .message-bubble {
+    background: rgba(30, 41, 59, 0.75);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    width: 100%;
+}
+ 
+.message-status {
+    font-weight: bold;
+}
+ 
+.message-status.status-ready { color: #94a3b8; }
+.message-status.status-scanning { color: #60a5fa; }
+.message-status.status-secure { color: #4ade80; }
+.message-status.status-danger { color: #f87171; }
+.message-status.status-warning { color: #fbbf24; }
+ 
+ 
 /* =========================================
-   EMPTY STATE
+   SCORE / ISSUES (inside bot bubble)
 ========================================= */
-
-.empty-state {
-    min-height: 420px;
-
-    display: flex;
-
-    flex-direction: column;
-
-    align-items: center;
-
-    justify-content: center;
-
-    text-align: center;
-
-    padding: 30px;
-}
-
-
-.empty-icon {
-    width: 75px;
-    height: 75px;
-
-    display: flex;
-
-    align-items: center;
-    justify-content: center;
-
-    font-size: 35px;
-
-    border-radius: 20px;
-
-    margin-bottom: 20px;
-
-    background:
-        rgba(37, 99, 235, 0.1);
-
-    border:
-        1px solid
-        rgba(96, 165, 250, 0.18);
-}
-
-
-.empty-state h3 {
-    margin-bottom: 10px;
-
-    font-size: 20px;
-}
-
-
-.empty-state p {
-    max-width: 340px;
-
-    color: #94a3b8;
-
-    line-height: 1.6;
-}
-
-
-/* =========================================
-   SCORE
-========================================= */
-
+ 
 .score {
     text-align: center;
-
-    font-size: 55px;
-
+    font-size: 42px;
     font-weight: bold;
-
-    margin-top: 10px;
+    margin-top: 6px;
 }
-
-
+ 
 .score span {
-    font-size: 20px;
-
+    font-size: 16px;
     color: #64748b;
 }
-
-
-.good-score {
-    color: #4ade80;
-}
-
-
-.medium-score {
-    color: #fbbf24;
-}
-
-
-.bad-score {
-    color: #f87171;
-}
-
-
+ 
+.good-score { color: #4ade80; }
+.medium-score { color: #fbbf24; }
+.bad-score { color: #f87171; }
+ 
 .score-label {
     text-align: center;
-
     color: #94a3b8;
-
-    margin-bottom: 18px;
+    margin-bottom: 14px;
+    font-size: 13px;
 }
-
-
-/* =========================================
-   ISSUES SUMMARY
-========================================= */
-
+ 
 .issues-summary {
     text-align: center;
-
-    padding: 12px;
-
+    padding: 10px;
     border-radius: 10px;
-
-    margin-bottom: 20px;
-
-    background:
-        rgba(148, 163, 184, 0.06);
-
+    margin-bottom: 14px;
+    background: rgba(148, 163, 184, 0.06);
     color: #94a3b8;
+    font-size: 13px;
 }
-
-
+ 
 .issues-summary strong {
     color: #f8fafc;
 }
-
-
-/* =========================================
-   ISSUE LIST
-========================================= */
-
+ 
 .issues-list {
     display: flex;
-
     flex-direction: column;
-
-    gap: 14px;
+    gap: 12px;
 }
-
-
+ 
 .issue {
-    padding: 16px;
-
+    padding: 14px;
     border-radius: 12px;
-
-    background:
-        rgba(30, 41, 59, 0.75);
-
-    border-left:
-        4px solid #64748b;
+    background: rgba(15, 23, 42, 0.6);
+    border-left: 4px solid #64748b;
 }
-
-
+ 
 .issue p {
-    margin-bottom: 10px;
-
+    margin-bottom: 8px;
     color: #cbd5e1;
-
     line-height: 1.5;
+    font-size: 13px;
 }
-
-
-.issue.high {
-    border-left-color: #ef4444;
-}
-
-
-.issue.medium {
-    border-left-color: #f59e0b;
-}
-
-
-.issue.low {
-    border-left-color: #3b82f6;
-}
-
-
+ 
+.issue.high { border-left-color: #ef4444; }
+.issue.medium { border-left-color: #f59e0b; }
+.issue.low { border-left-color: #3b82f6; }
+ 
 .suggestion {
     color: #94a3b8;
 }
-
-
-/* =========================================
-   FIX BUTTON
-========================================= */
-
+ 
 .fix-button {
     width: 100%;
-
-    margin-top: 8px;
-
-    padding: 11px;
-
+    margin-top: 6px;
+    padding: 10px;
     border: none;
-
     border-radius: 9px;
-
     cursor: pointer;
-
-    background:
-        rgba(37, 99, 235, 0.18);
-
-    border:
-        1px solid
-        rgba(96, 165, 250, 0.25);
-
+    background: rgba(37, 99, 235, 0.18);
+    border: 1px solid rgba(96, 165, 250, 0.25);
     color: #bfdbfe;
-
-    font-size: 14px;
-
+    font-size: 13px;
     font-weight: bold;
-
-    transition:
-        0.2s ease;
+    transition: 0.2s ease;
 }
-
-
+ 
 .fix-button:hover {
-    background:
-        rgba(37, 99, 235, 0.32);
-
-    transform:
-        translateY(-1px);
+    background: rgba(37, 99, 235, 0.32);
 }
-
-
+ 
 .fix-button:disabled {
     cursor: not-allowed;
-
     opacity: 0.65;
 }
-
-
-/* =========================================
-   NO ISSUES
-========================================= */
-
+ 
 .no-issues {
     text-align: center;
-
-    padding: 25px;
-
+    padding: 20px;
     border-radius: 12px;
-
-    background:
-        rgba(34, 197, 94, 0.08);
-
-    border:
-        1px solid
-        rgba(34, 197, 94, 0.2);
-
+    background: rgba(34, 197, 94, 0.08);
+    border: 1px solid rgba(34, 197, 94, 0.2);
     color: #bbf7d0;
+    font-size: 14px;
 }
-
-
+ 
 .no-issues h3 {
-    margin-bottom: 8px;
+    margin-bottom: 6px;
+    font-size: 15px;
 }
-
-
+ 
+.error-text {
+    color: #f87171;
+    font-size: 13px;
+}
+ 
+ 
+/* =========================================
+   COMPOSER
+========================================= */
+ 
+.composer {
+    border-top: 1px solid rgba(148, 163, 184, 0.12);
+    padding: 18px 25px 25px;
+    background: rgba(2, 6, 23, 0.4);
+}
+ 
+.composer-topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+ 
+#language {
+    background: #0f172a;
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 10px;
+    padding: 8px 12px;
+    outline: none;
+    cursor: pointer;
+    font-size: 13px;
+}
+ 
+#language:hover {
+    border-color: rgba(96, 165, 250, 0.7);
+}
+ 
+.composer-hint {
+    font-size: 12px;
+    color: #64748b;
+}
+ 
+#codeInput {
+    display: block;
+    width: 100%;
+    height: 130px;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    outline: none;
+    resize: vertical;
+    background: #020617;
+    color: #e2e8f0;
+    font-family: "Courier New", Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.6;
+}
+ 
+#codeInput::placeholder {
+    color: #64748b;
+}
+ 
+.composer-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-top: 12px;
+}
+ 
+.composer-note {
+    color: #64748b;
+    font-size: 12px;
+}
+ 
+#analyzeButton {
+    padding: 12px 22px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    color: white;
+    font-size: 14px;
+    font-weight: bold;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    white-space: nowrap;
+}
+ 
+#analyzeButton:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(37, 99, 235, 0.35);
+}
+ 
+#analyzeButton:disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+    transform: none;
+}
+ 
+.button-arrow {
+    margin-left: 6px;
+}
+ 
+ 
 /* =========================================
    FOOTER
 ========================================= */
-
+ 
 footer {
     text-align: center;
-
-    margin-top: 35px;
-
+    margin-top: 20px;
     color: #64748b;
-
     font-size: 13px;
 }
-
-
+ 
 footer span {
     margin: 0 8px;
-
     color: #334155;
 }
-
-
+ 
+ 
 /* =========================================
    RESPONSIVE DESIGN
 ========================================= */
-
-@media (max-width: 1000px) {
-
-    main {
-        grid-template-columns: 1fr;
-    }
-
-
-    .resize-divider {
-        display: none;
-    }
-
-
-    .editor-wrapper {
-        resize: vertical;
-
-        max-width: 100%;
-    }
-
-}
-
-
+ 
 @media (max-width: 600px) {
-
+ 
     .container {
         width: 94%;
-
         padding: 20px 0;
     }
-
-
+ 
     .header {
         gap: 12px;
     }
-
-
+ 
     .logo {
         width: 48px;
         height: 48px;
-
         font-size: 25px;
     }
-
-
+ 
     .header h1 {
-        font-size: 24px;
+        font-size: 22px;
     }
-
-
+ 
     .header p {
-        font-size: 13px;
+        font-size: 12px;
     }
-
-
-    .editor-section,
-    .results-section {
+ 
+    .clear-history-button {
+        padding: 8px 10px;
+        font-size: 12px;
+    }
+ 
+    .message {
+        max-width: 100%;
+    }
+ 
+    .chat-feed {
         padding: 16px;
-
-        border-radius: 16px;
     }
-
-
-    .section-header {
-        align-items: flex-start;
-
+ 
+    .composer {
+        padding: 14px 16px 20px;
+    }
+ 
+    .composer-footer {
         flex-direction: column;
+        align-items: stretch;
     }
-
-
-    .section-header h2 {
-        font-size: 21px;
-    }
-
-
-    #language {
+ 
+    #analyzeButton {
         width: 100%;
+        justify-content: center;
     }
-
-
-    .editor-wrapper {
-        min-width: 0;
-
-        resize: vertical;
-    }
-
-
-    #codeInput {
-        height: 350px;
-    }
-
-
-    .editor-footer {
-        flex-direction: column;
-
-        gap: 7px;
-    }
-
 }
+ 
