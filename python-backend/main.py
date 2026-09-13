@@ -118,14 +118,14 @@ def analyze_code(request: CodeRequest):
 
         # DEBUG PRINT
 
-        if "print(" in code:
-
+                # Detect incorrect capitalization of Python print()
+        if re.search(r"\bPrint\s*\(", code):
             add_issue(
                 issues,
-                "debug_print",
-                "Debug print statement found.",
-                "Low",
-                "Remove the print statement or use proper logging."
+                "invalid_print",
+                "Print() is not defined in Python.",
+                "Medium",
+                "Python is case-sensitive. Replace Print() with print()."
             )
 
 
