@@ -85,6 +85,186 @@ def ensure_python_import(code, module_name):
     return f"import {module_name}\n\n{code}"
 
 
+def check_bracket_balance(code, language):
+    """
+    Walks through the code character by character, skipping over strings
+    and comments, and makes sure every ( { [ has a matching ) } ].
+    Returns None if everything matches, or a dict describing the first
+    problem found.
+    """
+
+    pairs = {"(": ")", "{": "}", "[": "]"}
+    closing_to_opening = {v: k for k, v in pairs.items()}
+
+    stack = []
+
+    in_string = False
+    string_char = ""
+    in_line_comment = False
+    in_block_comment = False
+
+    line_number = 1
+    i = 0
+    length = len(code)
+
+    while i < length:
+
+        ch = code[i]
+        nxt = code[i + 1] if i + 1 < length else ""
+
+        if ch == "\n":
+            line_number += 1
+            in_line_comment = False
+
+        if in_line_comment:
+            i += 1
+            continue
+
+        if in_block_comment:
+            if ch == "*" and nxt == "/":
+                in_block_comment = False
+                i += 2
+                continue
+            i += 1
+            continue
+
+        if in_string:
+            if ch == "\\":
+                i += 2
+                continue
+            if ch == string_char:
+                in_string = False
+            i += 1
+            continue
+
+        if ch == "#" and language == "python":
+            in_line_comment = True
+            i += 1
+            continue
+
+        if ch == "/" and nxt == "/" and language in ("java", "javascript"):
+            in_line_comment = True
+            i += 2
+            continue
+
+        if ch == "/" and nxt == "*" and language in ("java", "javascript"):
+            in_block_comment = True
+            i += 2
+            continue
+
+        if ch in ("'", '"'):
+            in_string = True
+            string_char = ch
+            i += 1
+            continue
+
+        if ch in pairs:
+            stack.append((ch, line_number))
+            i += 1
+            continue
+
+        if ch in closing_to_opening:
+            if not stack or stack[-1][0] != closing_to_opening[ch]:
+                return {
+                    "line": line_number,
+                    "message": (
+                        f"There's a stray '{ch}' on line {line_number} "
+                        "that doesn't match any open bracket before it."
+                    ),
+                }
+            stack.pop()
+            i += 1
+            continue
+
+        i += 1
+
+    if stack:
+        unclosed_char, unclosed_line = stack[-1]
+        return {
+            "line": unclosed_line,
+            "message": (
+                f"A '{unclosed_char}' opened on line {unclosed_line} "
+                "is never closed."
+            ),
+        }
+
+    return None
+
+
+def find_bare_print_arguments(code, print_pattern):
+    """
+    Looks for calls like print(hi) or console.log(hi) where "hi" is a
+    single bare word - not a string, not a number, not True/False/None -
+    and that word is never assigned a value anywhere in the code. That
+    usually means the person forgot to put quotes around it.
+    """
+
+    findings = []
+
+    keywords = {"True", "False", "None", "null", "undefined", "this"}
+
+    for match in re.finditer(print_pattern, code):
+
+        name = match.group(1)
+
+        if name in keywords:
+            continue
+
+        assigned_pattern = re.compile(
+            rf"\b{re.escape(name)}\s*="
+        )
+
+        if assigned_pattern.search(code):
+            # it's used somewhere as a real variable, leave it alone
+            continue
+
+        line_number = code.count("\n", 0, match.start()) + 1
+
+        findings.append((name, line_number))
+
+    return findings
+
+
+def find_missing_semicolons(code):
+    """
+    A rough (not perfect) check for Java/JavaScript-style lines that look
+    like a finished statement but don't end in a semicolon, brace, colon,
+    or comment. This is a heuristic, not a real compiler, so it can
+    occasionally flag a fine line or miss a real one.
+    """
+
+    flagged = []
+
+    for idx, raw_line in enumerate(code.splitlines(), start=1):
+
+        line = raw_line.strip()
+
+        if not line:
+            continue
+
+        if line.startswith(("//", "/*", "*", "@")):
+            continue
+
+        if line.endswith((";", "{", "}", ":", "*/", ",")):
+            continue
+
+        # lines that are just a control-flow header (if/for/while/else/try)
+        # are allowed to end without a semicolon
+        if re.match(r"^(if|for|while|switch|else|try|finally|do)\b", line):
+            continue
+
+        # class/method signatures often wrap onto the next line
+        if re.match(
+            r"^(public|private|protected|static|class|interface|package|import)\b",
+            line,
+        ):
+            continue
+
+        flagged.append(idx)
+
+    return flagged
+
+
 # ==========================================
 # HOME
 # ==========================================
@@ -115,6 +295,45 @@ def analyze_code(request: CodeRequest):
     # ======================================
 
     if language == "python":
+
+        # REAL SYNTAX CHECK (uses Python's own parser, not a guess)
+
+        try:
+            compile(code, "<user_code>", "exec")
+        except SyntaxError as syntax_error:
+
+            add_issue(
+                issues,
+                "syntax_error",
+                (
+                    f"Python can't even read this code - line "
+                    f"{syntax_error.lineno}: {syntax_error.msg}."
+                ),
+                "High",
+                "Fix this first. Common causes: a missing colon (:) "
+                "after if/for/while/def, or a bracket/quote that "
+                "was never closed."
+            )
+
+        # POSSIBLE MISSING QUOTES
+
+        bare_print_pattern = r"print\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)"
+
+        for index, (name, line_number) in enumerate(
+            find_bare_print_arguments(code, bare_print_pattern)
+        ):
+
+            add_issue(
+                issues,
+                f"missing_quotes_{index}",
+                (
+                    f"Line {line_number}: print({name}) - '{name}' is "
+                    "never given a value anywhere, so this will crash "
+                    "when it runs. Did you forget quotes?"
+                ),
+                "Medium",
+                f'If you meant to print the word itself, write: print("{name}")',
+            )
 
         # DEBUG PRINT
 
@@ -209,6 +428,65 @@ def analyze_code(request: CodeRequest):
 
     elif language == "java":
 
+        # BRACKET BALANCE CHECK
+
+        bracket_problem = check_bracket_balance(code, "java")
+
+        if bracket_problem:
+
+            add_issue(
+                issues,
+                "unbalanced_brackets",
+                bracket_problem["message"],
+                "High",
+                "Count your { } ( ) [ ] pairs - one of them is missing "
+                "its partner."
+            )
+
+        # MISSING SEMICOLONS (heuristic - not a real compiler)
+
+        missing_semicolon_lines = find_missing_semicolons(code)
+
+        if missing_semicolon_lines:
+
+            lines_text = ", ".join(str(n) for n in missing_semicolon_lines[:5])
+
+            add_issue(
+                issues,
+                "missing_semicolon",
+                (
+                    f"Line(s) {lines_text} look like they're missing a "
+                    "semicolon (;) at the end."
+                ),
+                "Medium",
+                "Java statements normally need to end with a semicolon. "
+                "(This is a best-guess check, not a real compiler, so "
+                "double-check it yourself too.)",
+            )
+
+        # POSSIBLE MISSING QUOTES
+
+        bare_println_pattern = (
+            r"System\.out\.println\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)"
+        )
+
+        for index, (name, line_number) in enumerate(
+            find_bare_print_arguments(code, bare_println_pattern)
+        ):
+
+            add_issue(
+                issues,
+                f"missing_quotes_{index}",
+                (
+                    f"Line {line_number}: System.out.println({name}) - "
+                    f"'{name}' is never declared anywhere. Did you forget "
+                    "quotes?"
+                ),
+                "Medium",
+                f'If you meant to print the word itself, write: '
+                f'System.out.println("{name}")',
+            )
+
         # DEBUG PRINT
 
         if "System.out.println" in code:
@@ -292,6 +570,43 @@ def analyze_code(request: CodeRequest):
     # ======================================
 
     elif language == "javascript":
+
+        # BRACKET BALANCE CHECK
+
+        bracket_problem = check_bracket_balance(code, "javascript")
+
+        if bracket_problem:
+
+            add_issue(
+                issues,
+                "unbalanced_brackets",
+                bracket_problem["message"],
+                "High",
+                "Count your { } ( ) [ ] pairs - one of them is missing "
+                "its partner."
+            )
+
+        # POSSIBLE MISSING QUOTES
+        # (Note: no semicolon check here on purpose - JavaScript allows
+        # leaving semicolons off, so a heuristic check would misfire a lot.)
+
+        bare_log_pattern = r"console\.log\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)"
+
+        for index, (name, line_number) in enumerate(
+            find_bare_print_arguments(code, bare_log_pattern)
+        ):
+
+            add_issue(
+                issues,
+                f"missing_quotes_{index}",
+                (
+                    f"Line {line_number}: console.log({name}) - '{name}' "
+                    "is never given a value anywhere. Did you forget quotes?"
+                ),
+                "Medium",
+                f'If you meant to print the word itself, write: '
+                f'console.log("{name}")',
+            )
 
         # CONSOLE LOG
 
