@@ -11,6 +11,32 @@ const backToLogin = document.getElementById("backToLogin");
 const logoutButton = document.getElementById("logoutButton");
 const guestLoginButton = document.getElementById("guestLoginButton");
 const headerSubtitle = document.getElementById("headerSubtitle");
+const confirmModal = document.getElementById("confirmModal");
+const modalCancelButton = document.getElementById("modalCancelButton");
+const modalConfirmButton = document.getElementById("modalConfirmButton");
+
+function showConfirmModal() {
+  return new Promise(function(resolve) {
+    confirmModal.classList.remove("hidden");
+
+    function cleanup(result) {
+      confirmModal.classList.add("hidden");
+      modalConfirmButton.removeEventListener("click", onConfirm);
+      modalCancelButton.removeEventListener("click", onCancel);
+      confirmModal.removeEventListener("click", onOverlayClick);
+      resolve(result);
+    }
+    function onConfirm() { cleanup(true); }
+    function onCancel() { cleanup(false); }
+    function onOverlayClick(e) {
+      if (e.target === confirmModal) cleanup(false);
+    }
+
+    modalConfirmButton.addEventListener("click", onConfirm);
+    modalCancelButton.addEventListener("click", onCancel);
+    confirmModal.addEventListener("click", onOverlayClick);
+  });
+}
 
 const analyzeButton = document.getElementById("analyzeButton");
 const codeInput = document.getElementById("codeInput");
@@ -145,8 +171,9 @@ signupForm.addEventListener("submit", function(e) {
   showApp();
 });
 
-logoutButton.addEventListener("click", function() {
-  if (confirm("Sign out of CodeGuardian?")) {
+logoutButton.addEventListener("click", async function() {
+  const confirmed = await showConfirmModal();
+  if (confirmed) {
     if (isGuestSession()) {
       sessionStorage.removeItem(AUTH_KEY);
       sessionStorage.removeItem(HISTORY_KEY);

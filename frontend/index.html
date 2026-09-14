@@ -252,6 +252,19 @@ eval('2 + 2')"
         </div>
     </template>
  
+    <!-- Custom confirm modal (replaces the native browser confirm popup) -->
+    <div id="confirmModal" class="modal-overlay hidden">
+        <div class="modal-box">
+            <div class="modal-icon">🔒</div>
+            <h3>Sign out of CodeGuardian?</h3>
+            <p>You'll need to sign back in to continue.</p>
+            <div class="modal-actions">
+                <button type="button" id="modalCancelButton" class="modal-cancel-button">Cancel</button>
+                <button type="button" id="modalConfirmButton" class="modal-confirm-button">Sign Out</button>
+            </div>
+        </div>
+    </div>
+
     <script src="script.js"></script>
  
 </body>
