@@ -95,9 +95,9 @@ def apply_single_fix(code, language, issue_id):
 
     elif issue_id == "dangerous_eval":
         if language == "python":
-            fixed_code = re.sub(r"eval\s*\(", "ast.literal_eval(", fixed_code)
+            fixed_code = re.sub(r"\beval\s*\(", "ast.literal_eval(", fixed_code)
         elif language == "javascript":
-            fixed_code = re.sub(r"eval\s*\(", "JSON.parse(", fixed_code)
+            fixed_code = re.sub(r"\beval\s*\(", "JSON.parse(", fixed_code)
 
     return fixed_code
 
@@ -307,7 +307,7 @@ def analyze_code(request: CodeRequest):
                 "Remove print() statements before deploying to production"
             )
 
-        if "eval(" in code:
+        if re.search(r"\beval\s*\(", code):
             add_issue(
                 issues,
                 "dangerous_eval",
@@ -327,7 +327,7 @@ def analyze_code(request: CodeRequest):
                 "Remove console.log() statements"
             )
 
-        if "eval(" in code:
+        if re.search(r"\beval\s*\(", code):
             add_issue(
                 issues,
                 "dangerous_eval",
