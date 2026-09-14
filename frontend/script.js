@@ -71,6 +71,65 @@ const LANGUAGE_LABELS = {
 };
 
 // ==========================================
+// MATRIX RAIN BACKGROUND (login screen only)
+// ==========================================
+
+const matrixCanvas = document.getElementById("matrixCanvas");
+const matrixCtx = matrixCanvas.getContext("2d");
+const MATRIX_CHARS = "01{}<>/;=+-*#$%&ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const MATRIX_FONT_SIZE = 15;
+let matrixColumns = [];
+let matrixIntervalId = null;
+
+function resizeMatrixCanvas() {
+  matrixCanvas.width = window.innerWidth;
+  matrixCanvas.height = window.innerHeight;
+  const columnCount = Math.floor(matrixCanvas.width / MATRIX_FONT_SIZE);
+  matrixColumns = new Array(columnCount).fill(0).map(function() {
+    return Math.floor(Math.random() * -50);
+  });
+}
+
+function drawMatrixFrame() {
+  matrixCtx.fillStyle = "rgba(0, 0, 0, 0.06)";
+  matrixCtx.fillRect(0, 0, matrixCanvas.width, matrixCanvas.height);
+
+  matrixCtx.fillStyle = "#4ade80";
+  matrixCtx.font = MATRIX_FONT_SIZE + "px monospace";
+
+  for (let i = 0; i < matrixColumns.length; i++) {
+    const char = MATRIX_CHARS[Math.floor(Math.random() * MATRIX_CHARS.length)];
+    const x = i * MATRIX_FONT_SIZE;
+    const y = matrixColumns[i] * MATRIX_FONT_SIZE;
+
+    matrixCtx.fillText(char, x, y);
+
+    if (y > matrixCanvas.height && Math.random() > 0.975) {
+      matrixColumns[i] = 0;
+    } else {
+      matrixColumns[i]++;
+    }
+  }
+}
+
+function startMatrixRain() {
+  matrixCanvas.classList.remove("hidden");
+  if (matrixIntervalId) return;
+  matrixIntervalId = setInterval(drawMatrixFrame, 45);
+}
+
+function stopMatrixRain() {
+  matrixCanvas.classList.add("hidden");
+  if (matrixIntervalId) {
+    clearInterval(matrixIntervalId);
+    matrixIntervalId = null;
+  }
+}
+
+resizeMatrixCanvas();
+window.addEventListener("resize", resizeMatrixCanvas);
+
+// ==========================================
 // STATE
 // ==========================================
 
@@ -107,6 +166,7 @@ function showLogin() {
   mainApp.classList.add("hidden");
   signupForm.classList.add("hidden");
   loginForm.classList.remove("hidden");
+  startMatrixRain();
 }
 
 function showApp() {
@@ -115,6 +175,7 @@ function showApp() {
   headerSubtitle.textContent = isGuestSession()
     ? "Guest session — nothing is saved after this tab closes."
     : "Secure code analysis with AI-powered insights.";
+  stopMatrixRain();
 }
 
 // ==========================================
