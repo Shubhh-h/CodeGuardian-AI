@@ -75,6 +75,12 @@ body {
   text-align: center;
 }
 
+.logo-img {
+  width: 68%;
+  height: 68%;
+  object-fit: contain;
+}
+
 .login-logo {
   width: 70px;
   height: 70px;

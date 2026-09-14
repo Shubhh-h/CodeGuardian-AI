@@ -279,6 +279,15 @@ def serve_js():
     return {"message": "script.js not found"}
 
 
+@app.get("/logo.svg")
+def serve_logo():
+    if Path("frontend/logo.svg").exists():
+        return FileResponse("frontend/logo.svg", media_type="image/svg+xml")
+    elif Path("logo.svg").exists():
+        return FileResponse("logo.svg", media_type="image/svg+xml")
+    return {"message": "logo.svg not found"}
+
+
 @app.post("/analyze")
 def analyze_code(request: CodeRequest):
     issues = []
