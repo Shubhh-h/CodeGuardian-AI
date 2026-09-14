@@ -289,7 +289,7 @@ function buildResultBody(result) {
   return html;
 }
 
-function appendAiReply(bubble, replyText, question) {
+function appendAiReply(bubble, replyText, question, finalCode) {
   const bodyEl = bubble.querySelector(".message-body");
   let repliesContainer = bodyEl.querySelector(".ai-replies");
 
@@ -312,6 +312,11 @@ function appendAiReply(bubble, replyText, question) {
     html += '<p class="ai-reply-question">🙋 ' + escapeHtml(question) + '</p>';
   }
   html += '<p class="ai-reply-text">🤖 ' + escapeHtml(replyText).replace(/\n/g, "<br>") + '</p>';
+
+  if (finalCode && finalCode.trim()) {
+    html += '<div class="ai-final-code-label">✅ Final updated code</div>' +
+            '<pre class="ai-final-code">' + escapeHtml(finalCode) + '</pre>';
+  }
 
   replyEl.innerHTML = html;
   repliesContainer.appendChild(replyEl);
@@ -574,7 +579,7 @@ chatFeed.addEventListener("click", async function(event) {
       }
 
       const data = await response.json();
-      appendAiReply(bubble, data.reply || "No explanation available.");
+      appendAiReply(bubble, data.reply || "No explanation available.", null, data.final_code);
     } catch (err) {
       console.error("Explain error:", err);
       appendAiReply(bubble, "Couldn't reach the AI explainer: " + err.message);
@@ -623,7 +628,7 @@ chatFeed.addEventListener("click", async function(event) {
       }
 
       const data = await response.json();
-      appendAiReply(bubble, data.reply || "No answer available.", question);
+      appendAiReply(bubble, data.reply || "No answer available.", question, data.final_code);
     } catch (err) {
       console.error("Ask error:", err);
       appendAiReply(bubble, "Couldn't reach the AI: " + err.message, question);

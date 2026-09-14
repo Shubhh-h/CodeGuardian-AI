@@ -1,4 +1,3 @@
-import os
 import re
 from pathlib import Path
 
@@ -30,17 +29,6 @@ try:
 except Exception as e:
     print(f"Warning: Could not mount static files: {e}")
 
-# Anthropic API Setup
-ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
-EXPLAIN_MODEL = "claude-sonnet-5"
-
-try:
-    from anthropic import Anthropic
-    anthropic_client = Anthropic(api_key=ANTHROPIC_API_KEY) if ANTHROPIC_API_KEY else None
-except ImportError:
-    anthropic_client = None
-
-
 # Request Models
 class CodeRequest(BaseModel):
     code: str
@@ -58,6 +46,97 @@ class ExplainRequest(BaseModel):
     language: str
     issues: list = []
     question: str = None
+
+
+# Free, local explanations for each issue type -- no external API needed
+ISSUE_EXPLANATIONS = {
+    "unmatched_bracket": (
+        "Your code has a bracket, parenthesis, or brace that isn't properly "
+        "closed or matched. This causes a syntax error and stops the code from "
+        "running at all. Check the reported line and make sure every opening "
+        "bracket has exactly one matching closing bracket."
+    ),
+    "debug_print": (
+        "There's a print() statement left in the code. These are handy while "
+        "developing, but in production they clutter logs and can leak internal "
+        "details. Remove them once you're done debugging, or swap them for a "
+        "proper logging library."
+    ),
+    "console_log": (
+        "There's a console.log() statement left in the code. It's useful for "
+        "debugging in the browser console, but it shouldn't ship in production "
+        "JavaScript since it can expose internal details and adds noise. Remove "
+        "it before deploying."
+    ),
+    "dangerous_eval": (
+        "eval() runs any string as live code, including strings that come from "
+        "user input. If untrusted input ever reaches eval(), it lets an attacker "
+        "run arbitrary code on your system. Use a safer alternative that only "
+        "parses data instead of executing it: ast.literal_eval() or json.loads() "
+        "in Python, JSON.parse() in JavaScript."
+    ),
+}
+
+
+def apply_single_fix(code, language, issue_id):
+    fixed_code = code
+
+    if issue_id == "debug_print":
+        fixed_code = "\n".join(
+            line for line in fixed_code.splitlines()
+            if "print(" not in line
+        )
+
+    elif issue_id == "console_log":
+        fixed_code = "\n".join(
+            line for line in fixed_code.splitlines()
+            if "console.log(" not in line
+        )
+
+    elif issue_id == "dangerous_eval":
+        if language == "python":
+            fixed_code = re.sub(r"eval\s*\(", "ast.literal_eval(", fixed_code)
+        elif language == "javascript":
+            fixed_code = re.sub(r"eval\s*\(", "JSON.parse(", fixed_code)
+
+    return fixed_code
+
+
+def apply_all_fixes(code, language, issues):
+    fixed_code = code
+    for issue in issues:
+        issue_id = issue.get("id") if isinstance(issue, dict) else None
+        if issue_id and issue_id != "unmatched_bracket":
+            fixed_code = apply_single_fix(fixed_code, language, issue_id)
+    return fixed_code
+
+
+def generate_explanation(request):
+    issues = request.issues or []
+
+    if not issues:
+        base = (
+            "Nice — no issues were found in this code. It looks clean based on "
+            "the checks we run: bracket matching, leftover debug statements, "
+            "and unsafe eval() usage."
+        )
+        if request.question:
+            return f'You asked: "{request.question}"\n\n{base}'
+        return base
+
+    parts = []
+    if request.question:
+        parts.append(f'You asked: "{request.question}"')
+
+    for issue in issues:
+        message = issue.get("message", "Issue detected")
+        explanation = ISSUE_EXPLANATIONS.get(
+            issue.get("id"),
+            issue.get("suggestion", "Review this and fix it before deploying.")
+        )
+        parts.append(f"**{message}**\n{explanation}")
+
+    return "\n\n".join(parts)
 
 
 # Helper Functions
@@ -267,72 +346,19 @@ def analyze_code(request: CodeRequest):
 
 @app.post("/explain")
 def explain_code(request: ExplainRequest):
-    if not anthropic_client:
-        return {
-            "reply": "AI explainer not available - set ANTHROPIC_API_KEY",
-            "available": False,
-        }
+    reply_text = generate_explanation(request)
+    final_code = apply_all_fixes(request.code, request.language, request.issues or [])
 
-    try:
-        issues_summary = "\n".join(
-            f"- {issue.get('message', '')}"
-            for issue in request.issues
-        ) if request.issues else "No issues found"
-
-        prompt = (
-            f"Explain this {request.language} code issue:\n\n"
-            f"Code:\n{request.code}\n\n"
-            f"Issues:\n{issues_summary}\n\n"
-            f"Question: {request.question or 'What is wrong?'}"
-        )
-
-        response = anthropic_client.messages.create(
-            model=EXPLAIN_MODEL,
-            max_tokens=500,
-            messages=[{"role": "user", "content": prompt}],
-        )
-
-        reply_text = "".join(
-            block.text
-            for block in response.content
-            if block.type == "text"
-        )
-
-        return {
-            "reply": reply_text,
-            "available": True,
-        }
-
-    except Exception as error:
-        return {
-            "reply": f"Error: {str(error)}",
-            "available": True,
-        }
+    return {
+        "reply": reply_text,
+        "final_code": final_code,
+        "available": True,
+    }
 
 
 @app.post("/fix")
 def fix_code(request: FixRequest):
-    fixed_code = request.code
-    issue_id = request.issue_id
-    language = request.language.lower().strip()
-
-    if issue_id == "debug_print":
-        fixed_code = "\n".join(
-            line for line in fixed_code.splitlines()
-            if "print(" not in line
-        )
-
-    elif issue_id == "console_log":
-        fixed_code = "\n".join(
-            line for line in fixed_code.splitlines()
-            if "console.log(" not in line
-        )
-
-    elif issue_id == "dangerous_eval":
-        if language == "python":
-            fixed_code = re.sub(r"eval\s*\(", "ast.literal_eval(", fixed_code)
-        elif language == "javascript":
-            fixed_code = re.sub(r"eval\s*\(", "JSON.parse(", fixed_code)
+    fixed_code = apply_single_fix(request.code, request.language.lower().strip(), request.issue_id)
 
     return {
         "fixed_code": fixed_code,

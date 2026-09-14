@@ -837,6 +837,29 @@ body {
   line-height: 1.6;
 }
 
+.ai-final-code-label {
+  color: #4ade80;
+  font-size: 12px;
+  font-weight: bold;
+  margin-top: 10px;
+  margin-bottom: 6px;
+}
+
+.ai-final-code {
+  background: #000000;
+  border: 1px solid rgba(74, 222, 128, 0.25);
+  border-radius: 8px;
+  padding: 12px;
+  font-family: "Courier New", Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #d1fae5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 300px;
+  overflow: auto;
+}
+
 /* ===== FOOTER ===== */
 
 footer {
