@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — CodeGuardian AI</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    /* ─── Dashboard-specific styles (inline to keep dashboard.html self-contained) ─── */
+
+    .dash-page {
+      min-height: 100vh;
+      background: #0a0f1e;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .dash-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 2rem;
+      background: rgba(255,255,255,0.03);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .dash-back {
+      color: #94a3b8;
+      text-decoration: none;
+      font-size: 0.9rem;
+      padding: 0.4rem 0.8rem;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 6px;
+      transition: all 0.2s;
+    }
+    .dash-back:hover { background: rgba(255,255,255,0.05); color: #e2e8f0; }
+
+    .dash-header-title {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex: 1;
+    }
+    .dash-header-title img { width: 28px; height: 28px; }
+    .dash-header-title h1 { font-size: 1.1rem; font-weight: 600; margin: 0; }
+    .dash-header-title h1 span { color: #4ade80; }
+
+    .dash-user {
+      font-size: 0.85rem;
+      color: #64748b;
+    }
+
+    /* ─── Main content ─── */
+    .dash-main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+    }
+
+    .dash-loading, .dash-empty, .dash-error {
+      text-align: center;
+      padding: 4rem 2rem;
+      color: #64748b;
+    }
+    .dash-loading .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid rgba(74,222,128,0.2);
+      border-top-color: #4ade80;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 1rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .dash-empty a {
+      display: inline-block;
+      margin-top: 1rem;
+      padding: 0.6rem 1.4rem;
+      background: #4ade80;
+      color: #0a0f1e;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    /* ─── Stat cards ─── */
+    .stat-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 1.4rem;
+      text-align: center;
+      transition: border-color 0.2s;
+    }
+    .stat-card:hover { border-color: rgba(74,222,128,0.3); }
+
+    .stat-icon { font-size: 1.8rem; margin-bottom: 0.5rem; }
+    .stat-value { font-size: 2rem; font-weight: 700; color: #4ade80; line-height: 1; }
+    .stat-label { font-size: 0.8rem; color: #64748b; margin-top: 0.4rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    /* ─── Charts grid ─── */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    @media (max-width: 700px) {
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+
+    .chart-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 1.2rem 1.4rem;
+    }
+    .chart-card h3 {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin: 0 0 1rem 0;
+    }
+
+    /* Bottom row: languages + top issue */
+    .charts-bottom {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    @media (max-width: 700px) {
+      .charts-bottom { grid-template-columns: 1fr; }
+    }
+
+    .top-issue-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 1.2rem 1.4rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .top-issue-card h3 {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin: 0 0 0.8rem 0;
+    }
+    .top-issue-value {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #f87171;
+    }
+    .top-issue-hint {
+      font-size: 0.8rem;
+      color: #64748b;
+      margin-top: 0.4rem;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<div class="dash-page">
+
+  <!-- HEADER -->
+  <header class="dash-header">
+    <a href="/" class="dash-back">← Analyzer</a>
+    <div class="dash-header-title">
+      <img src="logo.svg" alt="CodeGuardian AI">
+      <h1>CodeGuardian <span>AI</span> — Skill Dashboard</h1>
+    </div>
+    <div class="dash-user" id="dashUser"></div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="dash-main">
+
+    <!-- Loading -->
+    <div id="dashLoading">
+      <div class="spinner"></div>
+      <p>Loading your stats…</p>
+    </div>
+
+    <!-- Error -->
+    <div id="dashError" class="dash-error hidden">
+      <p id="dashErrorMsg">Failed to load stats.</p>
+      <a href="/" style="color:#4ade80;">← Return to Analyzer</a>
+    </div>
+
+    <!-- Empty -->
+    <div id="dashEmpty" class="dash-empty hidden">
+      <div style="font-size:3rem;">📭</div>
+      <h3>No submissions yet</h3>
+      <p>Analyze some code and your progress will appear here.</p>
+      <a href="/">Start Analyzing →</a>
+    </div>
+
+    <!-- Dashboard content -->
+    <div id="dashContent" class="hidden">
+
+      <!-- Stat cards -->
+      <div class="stat-cards">
+        <div class="stat-card">
+          <div class="stat-icon">📊</div>
+          <div class="stat-value" id="statTotal">0</div>
+          <div class="stat-label">Total Analyses</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">⭐</div>
+          <div class="stat-value" id="statAvg">0</div>
+          <div class="stat-label">Avg Score</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📈</div>
+          <div class="stat-value" id="statLatest">0</div>
+          <div class="stat-label">Latest Score</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🔥</div>
+          <div class="stat-value" id="statStreak">0</div>
+          <div class="stat-label">Day Streak</div>
+        </div>
+      </div>
+
+      <!-- Charts: score trend (wide) + issue categories (narrow) -->
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h3>Score Trend (last 30 analyses)</h3>
+          <canvas id="scoreTrendChart" height="120"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Issues by Category</h3>
+          <canvas id="issueCatChart" height="120"></canvas>
+        </div>
+      </div>
+
+      <!-- Bottom row -->
+      <div class="charts-bottom">
+        <div class="chart-card">
+          <h3>Languages Analyzed</h3>
+          <canvas id="langChart" height="150"></canvas>
+        </div>
+        <div class="top-issue-card">
+          <h3>Most Common Issue</h3>
+          <div class="top-issue-value" id="topIssueValue">—</div>
+          <div class="top-issue-hint" id="topIssueHint">across all your submissions</div>
+        </div>
+      </div>
+
+    </div><!-- /#dashContent -->
+
+  </main>
+</div>
+
+<script>
+// ==========================================
+// CONFIG
+// ==========================================
+
+const API_URL = (
+  window.location.hostname === "localhost" ||
+  window.location.hostname === "127.0.0.1"
+) ? "http://127.0.0.1:8000"
+  : "https://codeguardian-ai-backend-c1nz.onrender.com";
+
+const AUTH_KEY = "codeguardian_auth_v2";
+
+// ==========================================
+// AUTH CHECK
+// ==========================================
+
+function getAuth() {
+  try {
+    const raw = localStorage.getItem(AUTH_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+const auth = getAuth();
+if (!auth || !auth.token) {
+  window.location.href = "/";
+}
+
+// Show user name in header
+if (auth && auth.user) {
+  document.getElementById("dashUser").textContent =
+    auth.user.full_name || auth.user.email || "";
+}
+
+// ==========================================
+// CHART DEFAULTS
+// ==========================================
+
+Chart.defaults.color = "#94a3b8";
+Chart.defaults.borderColor = "rgba(255,255,255,0.06)";
+
+// ==========================================
+// LOAD STATS
+// ==========================================
+
+async function loadStats() {
+  let data;
+  try {
+    const resp = await fetch(API_URL + "/dashboard/stats", {
+      headers: { "Authorization": "Bearer " + auth.token }
+    });
+
+    if (resp.status === 401) {
+      localStorage.removeItem(AUTH_KEY);
+      window.location.href = "/";
+      return;
+    }
+
+    if (!resp.ok) throw new Error("Server returned " + resp.status);
+    data = await resp.json();
+  } catch (err) {
+    document.getElementById("dashLoading").classList.add("hidden");
+    document.getElementById("dashError").classList.remove("hidden");
+    document.getElementById("dashErrorMsg").textContent = "Failed to load stats: " + err.message;
+    return;
+  }
+
+  document.getElementById("dashLoading").classList.add("hidden");
+
+  if (!data || data.total_submissions === 0) {
+    document.getElementById("dashEmpty").classList.remove("hidden");
+    return;
+  }
+
+  renderDashboard(data);
+}
+
+// ==========================================
+// RENDER DASHBOARD
+// ==========================================
+
+function renderDashboard(data) {
+  document.getElementById("dashContent").classList.remove("hidden");
+
+  // Stat cards
+  document.getElementById("statTotal").textContent = data.total_submissions;
+  document.getElementById("statAvg").textContent = data.avg_score;
+  document.getElementById("statLatest").textContent = data.latest_score;
+  document.getElementById("statStreak").textContent =
+    data.streak + " day" + (data.streak !== 1 ? "s" : "");
+
+  // Top issue
+  const issueLabels = {
+    bug: "Bug / Logic Errors",
+    style: "Code Style",
+    security: "Security",
+    other: "Other",
+    unmatched_bracket: "Bracket Mismatch",
+    dangerous_eval: "eval() Usage",
+    debug_print: "Debug Prints",
+    hardcoded_secret: "Hardcoded Secrets",
+    weak_equality: "Weak Equality (==)",
+    xss_innerHTML: "XSS via innerHTML",
+  };
+  if (data.top_issue_type) {
+    document.getElementById("topIssueValue").textContent =
+      issueLabels[data.top_issue_type] || data.top_issue_type;
+  }
+
+  // ── Score Trend Line Chart ──
+  const trendCtx = document.getElementById("scoreTrendChart").getContext("2d");
+  new Chart(trendCtx, {
+    type: "line",
+    data: {
+      labels: data.score_trend.map(d => d.date),
+      datasets: [{
+        label: "Quality Score",
+        data: data.score_trend.map(d => d.score),
+        borderColor: "#4ade80",
+        backgroundColor: "rgba(74,222,128,0.08)",
+        tension: 0.4,
+        fill: true,
+        pointBackgroundColor: "#4ade80",
+        pointRadius: 4,
+        pointHoverRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: {
+          min: 0, max: 100,
+          grid: { color: "rgba(255,255,255,0.06)" },
+          ticks: { color: "#64748b" }
+        },
+        x: {
+          grid: { color: "rgba(255,255,255,0.04)" },
+          ticks: { color: "#64748b", maxTicksLimit: 8 }
+        }
+      }
+    }
+  });
+
+  // ── Issue Categories Doughnut ──
+  const cats = data.issue_categories;
+  const catCtx = document.getElementById("issueCatChart").getContext("2d");
+  new Chart(catCtx, {
+    type: "doughnut",
+    data: {
+      labels: ["Bugs", "Style", "Security", "Other"],
+      datasets: [{
+        data: [cats.bug || 0, cats.style || 0, cats.security || 0, cats.other || 0],
+        backgroundColor: ["#f87171", "#facc15", "#f97316", "#64748b"],
+        borderWidth: 0,
+        hoverOffset: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { labels: { color: "#94a3b8", padding: 12 } }
+      },
+      cutout: "65%",
+    }
+  });
+
+  // ── Language Bar Chart ──
+  const langs = data.language_breakdown;
+  const langCtx = document.getElementById("langChart").getContext("2d");
+  new Chart(langCtx, {
+    type: "bar",
+    data: {
+      labels: Object.keys(langs),
+      datasets: [{
+        label: "Submissions",
+        data: Object.values(langs),
+        backgroundColor: "#818cf8",
+        borderRadius: 6,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: {
+          grid: { color: "rgba(255,255,255,0.06)" },
+          ticks: { color: "#64748b", precision: 0 }
+        },
+        x: {
+          grid: { display: false },
+          ticks: { color: "#64748b" }
+        }
+      }
+    }
+  });
+}
+
+// ==========================================
+// INIT
+// ==========================================
+
+loadStats();
+</script>
+
+</body>
+</html>
