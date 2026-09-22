@@ -5,13 +5,16 @@ Switch to PostgreSQL by setting DATABASE_URL env var.
 import datetime
 import os
 
+from pathlib import Path
 from sqlalchemy import (
     Column, Integer, String, Float, Text, DateTime, ForeignKey, create_engine
 )
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, relationship
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./codeguardian.db")
+_DEFAULT_DB_PATH = Path(__file__).resolve().parent / "codeguardian.db"
+_DEFAULT_DB_URL = f"sqlite:///{_DEFAULT_DB_PATH.as_posix()}"
+DATABASE_URL = os.getenv("DATABASE_URL", _DEFAULT_DB_URL)
 
 # SQLite needs check_same_thread=False; PostgreSQL does not
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
@@ -78,3 +81,7 @@ def get_db():
 def init_db():
     """Create all tables. Called once on app startup."""
     Base.metadata.create_all(bind=engine)
+
+
+# Auto-initialize tables immediately
+init_db()

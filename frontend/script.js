@@ -2,8 +2,15 @@
 // CONFIG & CONSTANTS
 // ==========================================
 
-// Use relative URL so all requests go to the exact same host/port as the web page
-const API_URL = "";
+// Automatically resolve backend API URL (supports direct uvicorn, VS Code Live Server, file://, etc.)
+const API_URL = (function() {
+  const protocol = window.location.protocol;
+  const port = window.location.port;
+  if (protocol === "file:" || (port && port !== "8000")) {
+    return "http://127.0.0.1:8000";
+  }
+  return "";
+})();
 
 // v2 auth key — different from v1 so stale localStorage data is ignored
 const AUTH_KEY      = "codeguardian_auth_v2";
@@ -283,7 +290,7 @@ async function handleLogin() {
   }
 
   try {
-    const resp = await fetch("/auth/login", {
+    const resp = await fetch(API_URL + "/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password })
@@ -343,7 +350,7 @@ async function handleSignup() {
   }
 
   try {
-    const resp = await fetch("/auth/register", {
+    const resp = await fetch(API_URL + "/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, full_name: fullName, password })
