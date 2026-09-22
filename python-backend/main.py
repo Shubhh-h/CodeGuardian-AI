@@ -52,15 +52,15 @@ app = FastAPI(
     version="2.0.0",
 )
 
-# CORS — allow all origins in dev; tighten in production via environment variable
-ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "*").split(",")
-
+# CORS — permit local dev servers (Live Server, Vite, etc.) and production domains
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=ALLOWED_ORIGINS,
-    allow_credentials=True,
+    allow_origins=["*"],
+    allow_origin_regex=r".*",
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["*"],
 )
 
 
