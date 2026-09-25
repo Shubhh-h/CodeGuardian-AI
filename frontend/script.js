@@ -2,14 +2,23 @@
 // CONFIG & CONSTANTS
 // ==========================================
 
-// Automatically resolve backend API URL (supports direct uvicorn, VS Code Live Server, file://, etc.)
-const API_URL = (function() {
-  const protocol = window.location.protocol;
-  const port = window.location.port;
-  if (protocol === "file:" || (port && port !== "8000")) {
-    return "http://127.0.0.1:8000";
-  }
-  return "";
+// Automatically resolve backend API URL
+const API_URL = (function () {
+    const protocol = window.location.protocol;
+    const port = window.location.port;
+    const hostname = window.location.hostname;
+
+    // Local development
+    if (
+        protocol === "file:" ||
+        hostname === "localhost" ||
+        hostname === "127.0.0.1"
+    ) {
+        return "http://127.0.0.1:8000";
+    }
+
+    // Production
+    return "https://codeguardian-ai-backend-c1nz.onrender.com";
 })();
 
 // v2 auth key — different from v1 so stale localStorage data is ignored
